@@ -1,0 +1,67 @@
+{:id 4
+ :title "Midnight at Blackwood Manor"
+ :description "During a private dinner at the old Blackwood Manor, a valuable historical document disappeared. Everyone claims they never left their rooms, but their statements do not match."
+
+ :public-info ["Dinner started at 21:00 and ended at midnight."
+               "Five people were in the manor: Lord Edmund Blackwood, Lady Margaret Blackwood, Dr. Henry Vale, Clara Finch and Thomas Reed."
+               "Lady Margaret wore a blue dress and Clara Finch wore a green dress."
+               "The document was the original deed of the Blackwood estate."]
+
+ :roles [{:name "The Witness"
+          :clues [{:id :w1 :text "You saw the document on the library desk at 22:15."}
+                  {:id :w2 :text "When you left the library at 22:15, the window was closed."}]}
+         {:name "The Guard"
+          :clues [{:id :g1 :text "At 22:30 you saw someone in a green dress entering the library."}
+                  {:id :g2 :text "Nobody came in or out through the front gate after 21:00."}]}
+         {:name "The Assistant"
+          :clues [{:id :a1 :text "Around 22:20 you heard Lord Blackwood arguing with a woman in the hallway about selling old papers."}
+                  {:id :a2 :text "The woman said: You promised it to me."}]}
+         {:name "The Investigator"
+          :clues [{:id :i1 :text "A month ago Clara Finch was caught copying private family letters."}
+                  {:id :i2 :text "A collector from London offered a lot of money for Blackwood family documents."}]}
+         {:name "The Archivist"
+          :clues [{:id :r1 :text "Before dinner Lord Blackwood moved the document from the study to the library."}
+                  {:id :r2 :text "Only the family and the secretary knew where the document was kept."}]}]
+
+ :claims [{:id :s1 :person "Clara Finch" :text "I stayed in the kitchen from 22:00 until midnight."}
+          {:id :s2 :person "Thomas Reed" :text "Clara left the kitchen around 22:25 and came back ten minutes later."}
+          {:id :s3 :person "Clara Finch" :text "I did not go into the library this evening."}
+          {:id :s4 :person "Dr. Henry Vale" :text "I saw Clara walking out of the library with a folder."}
+          {:id :s5 :person "Lord Edmund Blackwood" :text "I locked the library door at 22:00."}
+          {:id :s6 :person "Thomas Reed" :text "The library door was open when I passed by at 22:10."}
+          {:id :s7 :person "Dr. Henry Vale" :text "I was on the terrace with Lady Margaret the whole evening."}
+          {:id :s8 :person "Lady Margaret Blackwood" :text "I was alone in the music room the whole evening."}]
+
+ :contradictions [[:s1 :s2]
+                  [:s3 :s4]
+                  [:s5 :s6]
+                  [:s7 :s8]]
+
+ :questions [{:id :culprit
+              :text "Who is responsible for the disappearance?"
+              :options ["Lord Edmund Blackwood" "Lady Margaret Blackwood" "Dr. Henry Vale" "Clara Finch" "Thomas Reed"]
+              :points 30}
+             {:id :time
+              :text "At what time did the document disappear?"
+              :options ["22:00" "22:15" "22:30" "23:00"]
+              :points 15}
+             {:id :location
+              :text "Where did the key event happen?"
+              :options ["Study" "Library" "Kitchen" "Music room" "Terrace"]
+              :points 15}
+             {:id :key-clue
+              :text "Which clue is the most important?"
+              :options [:w1 :g1 :a1 :i1 :r1]
+              :points 20}
+             {:id :false-statement
+              :text "Which statement was false?"
+              :options [:s1 :s2 :s5 :s7]
+              :points 10}]
+
+ :solution {:culprit "Clara Finch"
+            :time "22:30"
+            :location "Library"
+            :key-clue :g1
+            :false-statement :s1}
+
+ :explanation "Clara Finch knew that Lord Blackwood had moved the deed to the library. After the argument in the hallway she left the kitchen, entered the library at 22:30 in her green dress and took the document, planning to sell it to the collector from London. She lied that she never left the kitchen."}
