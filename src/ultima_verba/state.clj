@@ -1,0 +1,177 @@
+(ns ultima-verba.state
+  (:require [ultima-verba.room :as room]
+            [ultima-verba.game :as game]
+            [ultima-verba.player :as player]))
+
+(def ^:dynamic *code-length* 6)
+
+(def code-letters "ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+
+(def rooms (ref {}))
+
+(def player-rooms (ref {}))
+
+(def total-statements (ref 0))
+
+(def event-log
+  (atom []
+        :validator (fn [log] (every? :type log))))
+
+(defn generate-code []
+  (apply str (repeatedly *code-length* #(rand-nth code-letters))))
+
+(defn new-code [taken-codes]
+  (first (remove #(contains? taken-codes %)
+                 (repeatedly generate-code))))
+
+(defn log-event! [type data]
+  (swap! event-log conj {:type type :data data}))
+
+(defn watch-events! [key f]
+  (add-watch event-log key
+             (fn [_ _ old-log new-log]
+               (if (> (count new-log) (count old-log))
+                 (f (last new-log))))))
+
+(defn stop-watching! [key]
+  (remove-watch event-log key))
+
+(defn get-room [code]
+  (get @rooms code))
+
+(defn room-of [name]
+  (get @player-rooms name))
+
+(defn in-some-room? [name]
+  (contains? @player-rooms name))
+
+(defn create-room! [host-name case-id]
+  (let [code (dosync
+               (let [host (player/create-player host-name)
+                     code (new-code @rooms)
+                     new-room (room/create-room code case-id)]
+                 (if (and host new-room (not (in-some-room? host-name)))
+                   (do
+                     (alter rooms assoc code
+                            (assoc (room/add-player new-room host)
+                              :host host-name))
+                     (alter player-rooms assoc host-name code)
+                     code)
+                   nil)))]
+    (if code
+      (log-event! :room-created {:code code :host host-name}))
+    code))
+
+(defn join-room! [code name]
+  (let [joined (dosync
+                 (let [current-room (get @rooms code)
+                       new-player (player/create-player name)]
+                   (if (and current-room
+                            new-player
+                            (not (in-some-room? name)))
+                     (let [updated-room (room/add-player current-room new-player)]
+                       (if (= updated-room current-room)
+                         false
+                         (do
+                           (alter rooms assoc code updated-room)
+                           (alter player-rooms assoc name code)
+                           true)))
+                     false)))]
+    (if joined
+      (log-event! :player-joined {:code code :name name}))
+    joined))
+
+(defn without-player [current-room name]
+  (let [updated-room (room/remove-player current-room name)]
+    (cond
+      (zero? (room/player-count updated-room)) nil
+      (= (:host updated-room) name)
+      (assoc updated-room :host (first (room/get-player-names updated-room)))
+      :else updated-room)))
+
+(defn put-room [all-rooms code current-room]
+  (if current-room
+    (assoc all-rooms code current-room)
+    (dissoc all-rooms code)))
+
+(defn leave-room! [name]
+  (let [code (dosync
+               (let [code (get @player-rooms name)
+                     current-room (get @rooms code)]
+                 (if (and current-room (= (:status current-room) :waiting))
+                   (do
+                     (alter rooms put-room code (without-player current-room name))
+                     (alter player-rooms dissoc name)
+                     code)
+                   nil)))]
+    (if code
+      (log-event! :player-left {:code code :name name}))
+    (boolean code)))
+
+(defn switch-room! [name new-code]
+  (let [switched (dosync
+                   (let [old-code (get @player-rooms name)
+                         old-room (get @rooms old-code)
+                         new-room (get @rooms new-code)
+                         moving-player (game/find-player old-room name)]
+                     (if (and old-room
+                              new-room
+                              (not= old-code new-code)
+                              (= (:status old-room) :waiting)
+                              (= (:status new-room) :waiting)
+                              (not (room/room-full? new-room)))
+                       (do
+                         (alter rooms put-room old-code
+                                (without-player old-room name))
+                         (alter rooms assoc new-code
+                                (room/add-player new-room moving-player))
+                         (alter player-rooms assoc name new-code)
+                         true)
+                       false)))]
+    (if switched
+      (log-event! :player-switched {:name name :code new-code}))
+    switched))
+
+(defn start-game! [code name]
+  (let [started (dosync
+                  (let [current-room (get @rooms code)]
+                    (if (and current-room (= (:host current-room) name))
+                      (let [started-room (game/setup-game current-room)]
+                        (alter rooms assoc code started-room)
+                        (= (:status started-room) :playing))
+                      false)))]
+    (if started
+      (log-event! :game-started {:code code}))
+    started))
+
+(defn play-turn! [code name text]
+  (dosync
+    (let [current-room (get @rooms code)
+          updated-room (game/play-turn current-room name text)]
+      (if (and current-room (not= updated-room current-room))
+        (do
+          (alter rooms assoc code updated-room)
+          (commute total-statements inc)
+          true)
+        false))))
+
+(defn skip-turn! [code]
+  (dosync
+    (let [current-room (get @rooms code)
+          updated-room (game/skip-turn current-room
+                                       (game/current-player current-room))]
+      (if (and current-room (not= updated-room current-room))
+        (do
+          (alter rooms assoc code updated-room)
+          true)
+        false))))
+
+(defn waiting-rooms []
+  (map :code (filter #(= (:status %) :waiting) (vals @rooms))))
+
+(defn reset-state! []
+  (dosync
+    (ref-set rooms {})
+    (ref-set player-rooms {})
+    (ref-set total-statements 0))
+  (reset! event-log []))
