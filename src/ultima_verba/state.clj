@@ -1,7 +1,8 @@
 (ns ultima-verba.state
   (:require [ultima-verba.room :as room]
             [ultima-verba.game :as game]
-            [ultima-verba.player :as player]))
+            [ultima-verba.player :as player]
+            [ultima-verba.ai :as ai]))
 
 (def ^:dynamic *code-length* 6)
 
@@ -175,3 +176,46 @@
     (ref-set player-rooms {})
     (ref-set total-statements 0))
   (reset! event-log []))
+
+(defn create-ai-room! [host-name]
+  (if (and (player/create-player host-name)
+           (not (in-some-room? host-name)))
+    (let [ai-room (room/create-ai-room "")
+          code (dosync
+                 (let [code (new-code @rooms)]
+                   (if (in-some-room? host-name)
+                     nil
+                     (do
+                       (alter rooms assoc code
+                              (assoc (room/add-player ai-room (player/create-player host-name))
+                                :code code
+                                :host host-name))
+                       (alter player-rooms assoc host-name code)
+                       code))))]
+      (if code
+        (log-event! :room-created {:code code :host host-name}))
+      code)
+    nil))
+
+(defn investigate! [code name action]
+  (let [current-room (get-room code)]
+    (if (and current-room
+             (= (:status current-room) :playing)
+             (game/players-turn? current-room name)
+             (game/valid-text? action))
+      (try
+        (let [clue (ai/new-clue (:case current-room)
+                                (room/visible-clues current-room)
+                                action)]
+          (dosync
+            (let [now-room (get @rooms code)]
+              (if (game/players-turn? now-room name)
+                (alter rooms assoc code
+                       (game/skip-turn (room/add-extra-clue now-room name action clue)
+                                       name)))))
+          (log-event! :new-clue {:code code :name name})
+          clue)
+        (catch Exception e
+          (println "AI could not make a new clue:" (.getMessage e))
+          nil))
+      nil)))

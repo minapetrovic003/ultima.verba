@@ -1,6 +1,7 @@
 
 (ns ultima-verba.room
-  (:require [ultima-verba.case :as detective-case]))
+  (:require [ultima-verba.case :as detective-case]
+            [ultima-verba.ai :as ai]))
 
 (defn create-room [code case-id]
   (let [selected-case (detective-case/find-case case-id)]
@@ -77,3 +78,46 @@
    :statement-count (count (:statements room))
    :total-score (get-total-score room)
    :status (:status room)})
+
+(defn create-room-with-case [code detective-case]
+  (if detective-case
+    {:code code
+     :case detective-case
+     :players []
+     :statements []
+     :status :waiting}
+    nil))
+
+(defn create-ai-room [code]
+  (try
+    (create-room-with-case code (ai/generate-case))
+    (catch Exception e
+      (println "AI case was not generated, using a normal case:" (.getMessage e))
+      (create-room code 1))))
+
+(defn visible-clues [room]
+  (let [clues (:clues (:case room))
+        extra (map :text (:extra-clues room))]
+    (cond
+      (= (:status room) :waiting) []
+      (= (:status room) :finished) (vec (concat clues extra))
+      :else (vec (concat (take (or (:round room) 1) clues) extra)))))
+
+(defn get-public-case [room]
+  {:title (:title (:case room))
+   :description (:description (:case room))
+   :suspects (:suspect (:case room))
+   :clues (visible-clues room)})
+
+(defn get-solution [room]
+  (if (= (:status room) :finished)
+    (:solution (:case room))
+    nil))
+
+(defn add-extra-clue [room name action text]
+  (if (= (:status room) :playing)
+    (assoc room :extra-clues (conj (vec (:extra-clues room))
+                                   {:player name
+                                    :action action
+                                    :text text}))
+    room))
