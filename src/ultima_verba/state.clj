@@ -2,7 +2,8 @@
   (:require [ultima-verba.room :as room]
             [ultima-verba.game :as game]
             [ultima-verba.player :as player]
-            [ultima-verba.ai :as ai]))
+            [ultima-verba.ai :as ai]
+            [ultima-verba.answers :as answers]))
 
 (def ^:dynamic *code-length* 6)
 
@@ -219,3 +220,96 @@
           (println "AI could not make a new clue:" (.getMessage e))
           nil))
       nil)))
+
+(defn mark-contradiction! [code name first-id second-id]
+  (dosync
+    (let [all-rooms @rooms
+          current-room (get all-rooms code)]
+      (if (nil? current-room)
+        false
+        (let [updated-room (game/mark-contradiction
+                             current-room name first-id second-id)]
+          (if (= current-room updated-room)
+            false
+            (do
+              (alter rooms assoc code updated-room)
+              true)))))))
+
+
+(defn next-phase! [code name]
+  (dosync
+    (let [all-rooms @rooms
+          current-room (get all-rooms code)]
+      (if (nil? current-room)
+        false
+        (let [host (:host current-room)
+              phase (:phase current-room)]
+          (if (= host name)
+            (if (= phase :contradictions)
+              (let [current-case (:case current-room)
+                    questions (:questions current-case)]
+                (if (empty? questions)
+                  (let [finished-room (room/finish-game current-room)
+                        new-room (assoc finished-room :phase :finished)]
+                    (do
+                      (alter rooms assoc code new-room)
+                      true))
+                  (let [player-names (room/get-player-names current-room)
+                        boxes (answers/make-answer-boxes player-names)
+                        room-with-phase (assoc current-room :phase :answers)
+                        new-room (assoc room-with-phase :answer-boxes boxes)]
+                    (do
+                      (alter rooms assoc code new-room)
+                      true))))
+              false)
+            false))))))
+
+
+(defn finish-answers! [code]
+  (let [selected-room (get-room code)
+        boxes (:answer-boxes selected-room)
+        collected-answers (answers/collect-answers boxes)
+        all-answers @collected-answers
+        finished
+        (dosync
+          (let [all-rooms @rooms
+                current-room (get all-rooms code)
+                phase (:phase current-room)]
+            (if (= phase :answers)
+              (let [room-with-points (game/score-answers
+                                       current-room all-answers)
+                    finished-room (room/finish-game room-with-points)
+                    new-room (assoc finished-room :phase :finished)]
+                (do
+                  (alter rooms assoc code new-room)
+                  true))
+              false)))]
+    (if (= finished true)
+      (log-event! :game-finished {:code code})
+      nil)))
+
+
+(defn send-answers! [code name player-answers]
+  (let [current-room (get-room code)]
+    (if (nil? current-room)
+      false
+      (let [phase (:phase current-room)]
+        (if (= phase :answers)
+          (let [boxes (:answer-boxes current-room)
+                submitted (answers/submit-answers!
+                            boxes name player-answers)]
+            (if submitted
+              (let [all-submitted (answers/all-submitted? boxes)]
+                (do
+                  (if all-submitted
+                    (finish-answers! code)
+                    nil)
+                  true))
+              false))
+          false)))))
+
+
+(defn get-results [code]
+  (let [current-room (get-room code)
+        results (game/get-results current-room)]
+    results))

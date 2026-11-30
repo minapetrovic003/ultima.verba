@@ -1,5 +1,6 @@
 (ns ultima-verba.game
-  (:require [ultima-verba.room :as room]))
+  (:require [ultima-verba.room :as room]
+            [ultima-verba.player :as player]))
 
 (def roles ["The Witness"
             "The Guard"
@@ -139,3 +140,148 @@
    :on-turn (current-player room)
    :players (map :name (get-public-players room))
    :statements (statement-texts (:statements room))})
+
+(defn real-contradiction? [room first-id second-id]
+  (let [current-case (:case room)
+        contradictions (:contradictions current-case)
+        first-pair [first-id second-id]
+        second-pair [second-id first-id]
+        found (filter (fn [pair]
+                        (if (= pair first-pair)
+                          true
+                          (if (= pair second-pair)
+                            true
+                            false)))
+                      contradictions)]
+    (if (> (count found) 0)
+      true
+      false)))
+
+(defn already-marked? [room name first-id second-id]
+  (let [marked (:marked room)
+        first-pair [first-id second-id]
+        second-pair [second-id first-id]
+        found (filter (fn [mark]
+                        (if (= (:player mark) name)
+                          (if (= (:pair mark) first-pair)
+                            true
+                            (if (= (:pair mark) second-pair)
+                              true
+                              false))
+                          false))
+                      marked)]
+    (if (> (count found) 0)
+      true
+      false)))
+
+(defn change-score [room name points]
+  (let [players (:players room)
+        changed-players
+        (map (fn [current-player]
+               (let [player-name (:name current-player)]
+                 (if (= player-name name)
+                   (player/add-points current-player points)
+                   current-player)))
+             players)
+        new-players (vec changed-players)
+        new-room (assoc room :players new-players)]
+    new-room))
+
+(defn mark-contradiction [room name first-id second-id]
+  (if (= (:phase room) :contradictions)
+    (if (room/player-exists? room name)
+      (if (not= first-id second-id)
+        (if (not (already-marked? room name first-id second-id))
+          (let [correct (real-contradiction? room first-id second-id)
+                points (if correct
+                         10
+                         -5)
+                new-mark {:player name
+                          :pair [first-id second-id]
+                          :correct correct}
+                old-marked (:marked room)
+                marked-vector (vec old-marked)
+                new-marked (conj marked-vector new-mark)
+                updated-room (assoc room :marked new-marked)
+                final-room (change-score updated-room name points)]
+            final-room)
+          room)
+        room)
+      room)
+    room))
+
+
+(defn answer-points [detective-case answers]
+  (let [questions (:questions detective-case)
+        solution (:solution detective-case)]
+    (loop [remaining-questions questions
+           total-points 0]
+      (if (empty? remaining-questions)
+        total-points
+        (let [question (first remaining-questions)
+              question-id (:id question)
+              player-answer (get answers question-id)
+              correct-answer (get solution question-id)
+              question-points (:points question)
+              earned-points (if (= player-answer correct-answer)
+                              question-points
+                              0)
+              new-total (+ total-points earned-points)]
+          (recur (rest remaining-questions)
+                 new-total))))))
+
+(defn score-answers [room all-answers]
+  (loop [current-room room
+         remaining-answers (seq all-answers)]
+    (if (empty? remaining-answers)
+      current-room
+      (let [current-answer (first remaining-answers)
+            name (first current-answer)
+            answers (second current-answer)
+            current-case (:case current-room)
+            points (answer-points current-case answers)
+            updated-room (change-score current-room name points)]
+        (recur updated-room
+               (rest remaining-answers))))))
+
+(defn ranking [room]
+  (let [players (:players room)
+        sorted-players (sort-by :score players)
+        reversed-players (reverse sorted-players)]
+    (map (fn [current-player]
+           (let [current-name (:name current-player)
+                 current-score (:score current-player)
+                 better-players
+                 (filter (fn [other-player]
+                           (if (> (:score other-player) current-score)
+                             true
+                             false))
+                         reversed-players)
+                 number-of-better-players (count better-players)
+                 place (+ number-of-better-players 1)]
+             {:name current-name
+              :score current-score
+              :place place}))
+         reversed-players)))
+
+(defn get-results [room]
+  (let [status (:status room)]
+    (if (= status :finished)
+      (let [current-case (:case room)
+            title (:title current-case)
+            solution (:solution current-case)
+            explanation (:explanation current-case)
+            marked (:marked room)
+            correct-marks (filter (fn [mark]
+                                    (if (:correct mark)
+                                      true
+                                      false))
+                                  marked)
+            player-ranking (ranking room)
+            results {:title title
+                     :solution solution
+                     :explanation explanation
+                     :found-contradictions correct-marks
+                     :ranking player-ranking}]
+        results)
+      nil)))

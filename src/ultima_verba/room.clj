@@ -1,10 +1,24 @@
 
 (ns ultima-verba.room
   (:require [ultima-verba.case :as detective-case]
-            [ultima-verba.ai :as ai]))
+            [ultima-verba.ai :as ai]
+            [ultima-verba.case-file :as case-file]))
+
+(defn blackwood-case []
+  (let [loaded-case (case-file/load-case "blackwood.edn")]
+    (if (nil? loaded-case)
+      nil
+      (let [all-clues (case-file/all-clues loaded-case)
+            clue-texts (map (fn [clue]
+                              (:text clue))
+                            all-clues)
+            clues-vector (vec clue-texts)]
+        (assoc loaded-case :clues clues-vector)))))
 
 (defn create-room [code case-id]
-  (let [selected-case (detective-case/find-case case-id)]
+  (let [selected-case (if (= case-id 4)
+                        (blackwood-case)
+                        (detective-case/find-case case-id))]
     (if selected-case
       {:code code
        :case selected-case
@@ -107,6 +121,8 @@
   {:title (:title (:case room))
    :description (:description (:case room))
    :suspects (:suspect (:case room))
+   :claims (:claims (:case room))
+   :questions (:questions (:case room))
    :clues (visible-clues room)})
 
 (defn get-solution [room]
