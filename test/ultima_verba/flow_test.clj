@@ -60,8 +60,8 @@
             ana-clues (:clues ana-card)
             alex-count (count alex-clues)
             ana-count (count ana-clues)]
-        alex-count => 5
-        ana-count => 5))
+        alex-count => 6
+        ana-count => 4))
 
 
 (fact "Players dont see solution"
@@ -268,3 +268,49 @@
                            (:name player))
                          ranking)]
           names => ["Ana" "Alex"])))
+
+
+(fact "Roles for two players are sherd"
+      (let [code (blackwood-game)
+            current-room (state/get-room code)
+            alex-card (game/get-private-card current-room "Alex")
+            ana-card (game/get-private-card current-room "Ana")]
+        (:role alex-card) => "The Witness, The Assistant, The Archivist"
+        (:role ana-card) => "The Guard, The Investigator"))
+
+
+(fact "1 role 1 clue, evry roles have clues"
+      (let [code (blackwood-game)
+            current-room (state/get-room code)
+            alex-clues (:clues (game/get-private-card current-room "Alex"))
+            ana-clues (:clues (game/get-private-card current-room "Ana"))
+            green-dress "At 22:30 you saw someone in a green dress entering the library."]
+        (first alex-clues) => "You saw the document on the library desk at 22:15."
+        (first ana-clues) => green-dress
+        (some #(= % green-dress) alex-clues) => nil))
+
+
+(fact "With five players everyone has one role and two clues"
+      (state/reset-state!)
+      (let [code (state/create-room! "Alex" 4)]
+        (state/join-room! code "Ana")
+        (state/join-room! code "Mark")
+        (state/join-room! code "Sara")
+        (state/join-room! code "John")
+        (state/start-game! code "Alex")
+        (let [current-room (state/get-room code)
+              john-card (game/get-private-card current-room "John")
+              mark-card (game/get-private-card current-room "Mark")]
+          (:role john-card) => "The Archivist"
+          (count (:clues john-card)) => 2
+          (:role mark-card) => "The Assistant"
+          (first (:clues mark-card))
+          => "Around 22:20 you heard Lord Blackwood arguing with a woman in the hallway about selling old papers.")))
+
+
+(fact "Old cases still use the simple roles"
+      (state/reset-state!)
+      (let [code (state/create-room! "Alex" 1)]
+        (state/join-room! code "Ana")
+        (state/start-game! code "Alex")
+        (:role (game/get-private-card (state/get-room code) "Ana")) => "The Guard"))

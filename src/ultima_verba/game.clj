@@ -1,6 +1,8 @@
 (ns ultima-verba.game
   (:require [ultima-verba.room :as room]
-            [ultima-verba.player :as player]))
+            [ultima-verba.player :as player]
+            [ultima-verba.case-file :as case-file]
+            [clojure.string :as string]))
 
 (def roles ["The Witness"
             "The Guard"
@@ -28,7 +30,7 @@
        (map second)
        (vec)))
 
-(defn assign-roles [room]
+(defn assign-simple-roles [room]
   (let [players (:players room)
         clues (:clues (:case room))
         player-count (count players)]
@@ -39,6 +41,27 @@
                       :role (get roles index)
                       :clues (clues-for-player clues index player-count)))
                   players)))))
+
+(defn assign-case-roles [room]
+  (let [players (:players room)
+        player-count (count players)
+        parts (case-file/split-roles (:case room) player-count)]
+    (assoc room :players
+                (vec (map-indexed
+                       (fn [index player]
+                         (let [part (get parts index)
+                               role-names (:roles part)
+                               clue-maps (:clues part)
+                               clue-texts (vec (map :text clue-maps))]
+                           (assoc player
+                             :role (string/join ", " role-names)
+                             :clues clue-texts)))
+                       players)))))
+
+(defn assign-roles [room]
+  (if (:roles (:case room))
+    (assign-case-roles room)
+    (assign-simple-roles room)))
 
 (defn find-player [room name]
   (first (filter #(= (:name %) name) (:players room))))
