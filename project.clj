@@ -5,6 +5,7 @@
                  [clj-http "3.13.0"]
                  [cheshire "5.13.0"]]
   :main ultima-verba.core
-  :profiles {:dev {:dependencies [[midje "1.10.10"]]
+  :profiles {:dev {:dependencies [[midje "1.10.10"]
+                                  [criterium "0.4.6"]]
                    :plugins [[lein-midje "3.2.1"]]}}
   :repl-options {:init-ns ultima-verba.core})
