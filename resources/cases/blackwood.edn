@@ -7,6 +7,11 @@
                "Lady Margaret wore a blue dress and Clara Finch wore a green dress."
                "The document was the original deed of the Blackwood estate."]
 
+ :public-clues ["Footprints where fount in libary."
+                "In halow was found the empty folder."
+                "A libary dore handler was having a smalll pice of green fabric."
+                "One letter was found in secretary room."]
+
  :roles [{:name "The Witness"
           :clues [{:id :w1 :text "You saw the document on the library desk at 22:15."}
                   {:id :w2 :text "When you left the library at 22:15, the window was closed."}]}
