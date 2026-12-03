@@ -110,7 +110,10 @@
       (create-room code 1))))
 
 (defn visible-clues [room]
-  (let [clues (:clues (:case room))
+  (let [public-clues (:public-clues (:case room))
+        clues (if public-clues
+                public-clues
+                (:clues (:case room)))
         extra (map :text (:extra-clues room))]
     (cond
       (= (:status room) :waiting) []
