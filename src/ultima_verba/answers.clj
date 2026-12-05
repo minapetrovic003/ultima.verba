@@ -7,21 +7,27 @@
 (defn make-answer-boxes [player-names]
   (into {} (map (fn [name] [name (promise)]) player-names)))
 
-(defn valid-answers? [answers]
-  (every? (fn [question]
-            (some #(= % (get answers (:id question)))
-                  (:options question)))
-          (:questions @blackwood-case)))
+(defn valid-answers?
+  ([answers]
+   (valid-answers? @blackwood-case answers))
+  ([detective-case answers]
+   (every? (fn [question]
+             (some #(= % (get answers (:id question)))
+                   (:options question)))
+           (:questions detective-case))))
 
-(defn submit-answers! [boxes name answers]
-  (let [box (get boxes name)]
-    (if (and box
-             (not (realized? box))
-             (valid-answers? answers))
-      (do
-        (deliver box answers)
-        true)
-      false)))
+(defn submit-answers!
+  ([boxes name answers]
+   (submit-answers! @blackwood-case boxes name answers))
+  ([detective-case boxes name answers]
+   (let [box (get boxes name)]
+     (if (and box
+              (not (realized? box))
+              (valid-answers? detective-case answers))
+       (do
+         (deliver box answers)
+         true)
+       false))))
 
 (defn submitted-players [boxes]
   (map first (filter (fn [[_ box]] (realized? box)) boxes)))

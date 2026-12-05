@@ -296,6 +296,7 @@
       (let [phase (:phase current-room)]
         (if (= phase :answers)
           (let [boxes (:answer-boxes current-room)
+                room-case (:case current-room)
                 submitted (answers/submit-answers!
                             boxes name player-answers)]
             (if submitted
