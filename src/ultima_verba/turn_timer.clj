@@ -31,3 +31,19 @@
                   (state/skip-turn! code)
                   (recur))))
       :finished)))
+(def room-moves (atom {}))
+
+(defn start-game-with-timer! [code name wait-time]
+  (if (state/start-game! code name)
+    (let [moves (make-moves)]
+      (swap! room-moves assoc code moves)
+      (start-turn-loop code moves wait-time)
+      true)
+    false))
+
+(defn send-room-move! [code name text]
+  (if-let [moves (get @room-moves code)]
+    (do
+      (send-move! moves name text)
+      true)
+    false))
