@@ -209,12 +209,20 @@
                                 (room/visible-clues current-room)
                                 action)]
           (dosync
-            (let [now-room (get @rooms code)]
-              (if (game/players-turn? now-room name)
-                (alter rooms assoc code
-                       (game/skip-turn (room/add-extra-clue now-room name action clue)
-                                       name)))))
-          (log-event! :new-clue {:code code :name name})
+            (let [added (dosync
+                          (let [now-room (get @rooms code)]
+                            (if (game/players-turn? now-room name)
+                              (do
+                                (alter rooms assoc code
+                                       (game/skip-turn (room/add-extra-clue now-room name action clue)
+                                                       name))
+                                true)
+                              false)))]
+              (if added
+                (do
+                  (log-event! :new-clue {:code code :name name})
+                  clue)
+                nil)))
           clue)
         (catch Exception e
           (println "AI could not make a new clue:" (.getMessage e))
