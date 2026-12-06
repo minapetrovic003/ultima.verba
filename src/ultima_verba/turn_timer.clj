@@ -1,6 +1,6 @@
 (ns ultima-verba.turn-timer
   (:require [clojure.core.async
-             :refer [chan >!! alts! go-loop timeout close!]]
+             :refer [chan >!! alts! go-loop timeout close! go <!]]
             [ultima-verba.state :as state]))
 
 (def turn-time 30000)
@@ -33,11 +33,22 @@
       :finished)))
 (def room-moves (atom {}))
 
+(defn stop-room-timer! [code]
+  (if-let [moves (get @room-moves code)]
+    (do
+      (stop-moves! moves)
+      (swap! room-moves dissoc code)
+      true)
+    false))
+
 (defn start-game-with-timer! [code name wait-time]
   (if (state/start-game! code name)
-    (let [moves (make-moves)]
+    (let [moves (make-moves)
+          loop-chan (start-turn-loop code moves wait-time)]
       (swap! room-moves assoc code moves)
-      (start-turn-loop code moves wait-time)
+      (go
+        (<! loop-chan)
+        (stop-room-timer! code))
       true)
     false))
 

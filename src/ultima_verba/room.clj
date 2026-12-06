@@ -1,4 +1,3 @@
-
 (ns ultima-verba.room
   (:require [ultima-verba.case :as detective-case]
             [ultima-verba.ai :as ai]
@@ -20,11 +19,11 @@
                         (blackwood-case)
                         (detective-case/find-case case-id))]
     (if selected-case
-      {:code code
-       :case selected-case
-       :players []
+      {:code       code
+       :case       selected-case
+       :players    []
        :statements []
-       :status :waiting}
+       :status     :waiting}
       nil)))
 
 (defn player-exists? [room name]
@@ -70,7 +69,7 @@
            (not (empty? text)))
     (update room :statements conj
             {:player name
-             :text text})
+             :text   text})
     room))
 
 (defn get-player-statements [room name]
@@ -85,21 +84,21 @@
   (reduce + 0 (map :score (:players room))))
 
 (defn get-room-info [room]
-  {:code (:code room)
-   :case (:title (:case room))
-   :players (get-player-names room)
-   :player-count (player-count room)
+  {:code            (:code room)
+   :case            (:title (:case room))
+   :players         (get-player-names room)
+   :player-count    (player-count room)
    :statement-count (count (:statements room))
-   :total-score (get-total-score room)
-   :status (:status room)})
+   :total-score     (get-total-score room)
+   :status          (:status room)})
 
 (defn create-room-with-case [code detective-case]
   (if detective-case
-    {:code code
-     :case detective-case
-     :players []
+    {:code       code
+     :case       detective-case
+     :players    []
      :statements []
-     :status :waiting}
+     :status     :waiting}
     nil))
 
 (defn create-ai-room [code]
@@ -117,16 +116,17 @@
         extra (map :text (:extra-clues room))]
     (cond
       (= (:status room) :waiting) []
+
       (= (:status room) :finished) (vec (concat clues extra))
       :else (vec (concat (take (or (:round room) 1) clues) extra)))))
 
 (defn get-public-case [room]
-  {:title (:title (:case room))
+  {:title       (:title (:case room))
    :description (:description (:case room))
-   :suspects (:suspect (:case room))
-   :claims (:claims (:case room))
-   :questions (:questions (:case room))
-   :clues (visible-clues room)})
+   :suspects    (:suspect (:case room))
+   :claims      (:claims (:case room))
+   :questions   (:questions (:case room))
+   :clues       (visible-clues room)})
 
 (defn get-solution [room]
   (if (= (:status room) :finished)
@@ -138,5 +138,5 @@
     (assoc room :extra-clues (conj (vec (:extra-clues room))
                                    {:player name
                                     :action action
-                                    :text text}))
+                                    :text   text}))
     room))

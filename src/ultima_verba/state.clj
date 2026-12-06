@@ -207,23 +207,21 @@
       (try
         (let [clue (ai/new-clue (:case current-room)
                                 (room/visible-clues current-room)
-                                action)]
-          (dosync
-            (let [added (dosync
-                          (let [now-room (get @rooms code)]
-                            (if (game/players-turn? now-room name)
-                              (do
-                                (alter rooms assoc code
-                                       (game/skip-turn (room/add-extra-clue now-room name action clue)
-                                                       name))
-                                true)
-                              false)))]
-              (if added
-                (do
-                  (log-event! :new-clue {:code code :name name})
-                  clue)
-                nil)))
-          clue)
+                                action)
+              added (dosync
+                      (let [now-room (get @rooms code)]
+                        (if (game/players-turn? now-room name)
+                          (do
+                            (alter rooms assoc code
+                                   (game/skip-turn (room/add-extra-clue now-room name action clue)
+                                                   name))
+                            true)
+                          false)))]
+          (if added
+            (do
+              (log-event! :new-clue {:code code :name name})
+              clue)
+            nil))
         (catch Exception e
           (println "AI could not make a new clue:" (.getMessage e))
           nil))
@@ -306,7 +304,7 @@
           (let [boxes (:answer-boxes current-room)
                 room-case (:case current-room)
                 submitted (answers/submit-answers!
-                            boxes name player-answers)]
+                            room-case boxes name player-answers)]
             (if submitted
               (let [all-submitted (answers/all-submitted? boxes)]
                 (do
