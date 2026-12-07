@@ -79,6 +79,20 @@
   [room]
   (map #(dissoc % :clues) (:players room)))
 
+(defn mark-left [room name]
+  (assoc room :players
+              (mapv (fn [player]
+                      (if (= (:name player) name)
+                        (assoc player :left true)
+                        player))
+                    (:players room))))
+
+(defn active-player-names [room]
+  (map :name
+       (filter (fn [player]
+                 (not (:left player)))
+               (:players room))))
+
 
 (defn setup-game [room]
   (let [started-room (room/start-game room)]
