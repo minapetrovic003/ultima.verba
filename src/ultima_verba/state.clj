@@ -120,7 +120,7 @@
                                     (assoc room :host
                                                 (first (game/active-player-names room)))
                                     room)]
-                     (alter rooms assoc code new-room)
+                     (alter rooms assoc code (game/check-phase (game/skip-left-players new-room)))
                      (alter player-rooms dissoc name)
                      code))))]
     (when code
@@ -277,7 +277,7 @@
                     (do
                       (alter rooms assoc code new-room)
                       true))
-                  (let [player-names (room/get-player-names current-room)
+                  (let [player-names (game/active-player-names current-room)
                         boxes (answers/make-answer-boxes player-names)
                         room-with-phase (assoc current-room :phase :answers)
                         new-room (assoc room-with-phase :answer-boxes boxes)]

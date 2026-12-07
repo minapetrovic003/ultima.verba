@@ -35,12 +35,12 @@
         clues (:clues (:case room))
         player-count (count players)]
     (assoc room :players
-           (vec (map-indexed
-                  (fn [index player]
-                    (assoc player
-                      :role (get roles index)
-                      :clues (clues-for-player clues index player-count)))
-                  players)))))
+                (vec (map-indexed
+                       (fn [index player]
+                         (assoc player
+                           :role (get roles index)
+                           :clues (clues-for-player clues index player-count)))
+                       players)))))
 
 (defn assign-case-roles [room]
   (let [players (:players room)
@@ -97,11 +97,11 @@
 (defn setup-game [room]
   (let [started-room (room/start-game room)]
     (when-status started-room :playing
-      (-> started-room
-          (assign-roles)
-          (assoc :turn 0
-                 :round 1
-                 :phase :investigation)))))
+                 (-> started-room
+                     (assign-roles)
+                     (assoc :turn 0
+                            :round 1
+                            :phase :investigation)))))
 
 
 (defn current-player [room]
@@ -129,33 +129,43 @@
        (not (empty? text))))
 
 (defn make-statement [room name text]
-  {:id (inc (count (:statements room)))
-   :round (:round room)
+  {:id     (inc (count (:statements room)))
+   :round  (:round room)
    :player name
-   :text text})
+   :text   text})
+
+(defn skip-left-players [room]
+  (loop [room room
+         tries 0]
+    (if (and (:left (find-player room (current-player room)))
+             (< tries (room/player-count room))
+             (not (investigation-over? room)))
+      (recur (next-turn room) (inc tries))
+      room)))
 
 (defn play-turn
   "The player on turn says something. After that the turn goes
   to the next player."
   [room name text]
   (when-status room :playing
-    (if (and (= (:phase room) :investigation)
-             (players-turn? room name)
-             (valid-text? text))
-      (-> room
-          (update :statements conj (make-statement room name text))
-          (next-turn)
-          (check-phase))
-      room)))
+               (if (and (= (:phase room) :investigation)
+                        (players-turn? room name)
+                        (valid-text? text))
+                 (-> room
+                     (update :statements conj (make-statement room name text))
+                     (next-turn)
+                     (skip-left-players)
+                     (check-phase))
+                 room)))
 
 (defn skip-turn
   "If a player does not want to say anything, the turn just moves on."
   [room name]
   (when-status room :playing
-    (if (and (= (:phase room) :investigation)
-             (players-turn? room name))
-      (check-phase (next-turn room))
-      room)))
+               (if (and (= (:phase room) :investigation)
+                        (players-turn? room name))
+                 (check-phase (skip-left-players (next-turn room)))
+                 room)))
 
 
 (defn find-statement [room id]
@@ -170,12 +180,12 @@
        statements))
 
 (defn get-game-info [room]
-  {:code (:code room)
-   :case (:title (:case room))
-   :phase (:phase room)
-   :round (:round room)
-   :on-turn (current-player room)
-   :players (map :name (get-public-players room))
+  {:code       (:code room)
+   :case       (:title (:case room))
+   :phase      (:phase room)
+   :round      (:round room)
+   :on-turn    (current-player room)
+   :players    (map :name (get-public-players room))
    :statements (statement-texts (:statements room))})
 
 (defn real-contradiction? [room first-id second-id]
@@ -233,8 +243,8 @@
                 points (if correct
                          10
                          -5)
-                new-mark {:player name
-                          :pair [first-id second-id]
+                new-mark {:player  name
+                          :pair    [first-id second-id]
                           :correct correct}
                 old-marked (:marked room)
                 marked-vector (vec old-marked)
@@ -296,7 +306,7 @@
                          reversed-players)
                  number-of-better-players (count better-players)
                  place (+ number-of-better-players 1)]
-             {:name current-name
+             {:name  current-name
               :score current-score
               :place place}))
          reversed-players)))
@@ -315,10 +325,10 @@
                                       false))
                                   marked)
             player-ranking (ranking room)
-            results {:title title
-                     :solution solution
-                     :explanation explanation
+            results {:title                title
+                     :solution             solution
+                     :explanation          explanation
                      :found-contradictions correct-marks
-                     :ranking player-ranking}]
+                     :ranking              player-ranking}]
         results)
       nil)))
