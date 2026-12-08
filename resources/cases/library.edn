@@ -1,0 +1,6 @@
+{:id 2
+ :title "The Library Mystery - Missing book"
+ :description "A rare first edicion book disappeared from the city library."
+ :clues ["The security camera was turned off in that time"
+         "A libary card ws found on the flore"
+         "The sore wan not damaged"]}

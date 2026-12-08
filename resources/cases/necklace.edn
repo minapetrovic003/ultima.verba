@@ -1,0 +1,6 @@
+{:id 1
+ :title "The Missing Necklace"
+ :description "A dimont necklace disappeared during a family dinner."
+ :clues ["The window was open"
+         "One guest left early"
+         "The jewelry box was broken"]}

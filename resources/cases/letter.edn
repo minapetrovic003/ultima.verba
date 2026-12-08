@@ -1,0 +1,6 @@
+{:id 3
+ :title "The Last Letter"
+ :description "A mysterious letter was found in an abandoned house in atic."
+ :clues ["Letter has not have a signature"
+         "A broken braclets was fount in the desk"
+         "The front door and windows was closed"]}
