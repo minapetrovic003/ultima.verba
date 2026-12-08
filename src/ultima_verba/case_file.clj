@@ -69,3 +69,20 @@
 
 (defn correct-answer? [detective-case question-id answer]
   (= (get (:solution detective-case) question-id) answer))
+
+(def case-files {1 "necklace.edn"
+                 2 "library.edn"
+                 3 "letter.edn"
+                 4 "blackwood.edn"})
+
+(defn find-case [case-id]
+  (let [file-name (get case-files case-id)]
+    (if file-name
+      (load-case file-name)
+      nil)))
+
+(defn get-case-titles []
+  (let [case-ids (sort (keys case-files))]
+    (map (fn [case-id]
+           (:title (find-case case-id)))
+         case-ids)))

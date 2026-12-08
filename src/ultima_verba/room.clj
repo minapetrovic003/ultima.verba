@@ -1,6 +1,5 @@
 (ns ultima-verba.room
-  (:require [ultima-verba.case :as detective-case]
-            [ultima-verba.ai :as ai]
+  (:require [ultima-verba.ai :as ai]
             [ultima-verba.case-file :as case-file]))
 
 (defn blackwood-case []
@@ -17,7 +16,7 @@
 (defn create-room [code case-id]
   (let [selected-case (if (= case-id 4)
                         (blackwood-case)
-                        (detective-case/find-case case-id))]
+                        (case-file/find-case case-id))]
     (if selected-case
       {:code       code
        :case       selected-case

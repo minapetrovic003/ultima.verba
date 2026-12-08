@@ -20,12 +20,12 @@
         (:role (game/find-player ready-room "Ana")) => "The Guard"
         (:role (game/find-player ready-room "Mark")) => "The Assistant"
         (:clues (game/find-player ready-room "Alex")) => ["The window was open"]
-        (:clues (game/find-player ready-room "Ana")) => ["A guest left early"]))
+        (:clues (game/find-player ready-room "Ana")) => ["One guest left early"]))
 
 (fact "A player can see only their own private card"
       (let [ready-room (game/assign-roles (make-room ["Alex" "Ana"]))]
         (game/get-private-card ready-room "Ana")
-        => {:name "Ana" :role "The Guard" :clues ["A guest left early"]}
+        => {:name "Ana" :role "The Guard" :clues ["One guest left early"]}
         (game/get-private-card ready-room "Unknown") => nil))
 
 (fact "Public player info does not show clues"

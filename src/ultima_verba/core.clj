@@ -1,7 +1,7 @@
 (ns ultima-verba.core
   (:require [ultima-verba.player :as player]
             [ultima-verba.room :as room]
-            [ultima-verba.case :as detective-case])
+            [ultima-verba.case-file :as case-file])
   (:gen-class))
 
 (defn -main [& args]
@@ -16,6 +16,6 @@
                                          "Alex"
                                          "I saw someone near the window.")
         finished-room (room/finish-game updated-room)]
-    (println "Available cases:" (detective-case/get-case-titles))
+    (println "Available cases:" (case-file/get-case-titles))
     (println "Room:" (room/get-room-info finished-room))
     (println "Statements:" (:statements finished-room))))
