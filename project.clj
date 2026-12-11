@@ -3,7 +3,8 @@
   :dependencies [[org.clojure/clojure "1.12.2"]
                  [org.clojure/core.async "1.6.681"]
                  [clj-http "3.13.0"]
-                 [cheshire "5.13.0"]]
+                 [cheshire "5.13.0"]
+                 [ring "1.12.2"]]
   :main ultima-verba.core
   :profiles {:dev {:dependencies [[midje "1.10.10"]
                                   [criterium "0.4.6"]]
