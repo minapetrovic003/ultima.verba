@@ -4,7 +4,8 @@
             [cheshire.core :as json]
             [ultima-verba.case-file :as case-file]
             [ultima-verba.room :as room]
-            [ultima-verba.state :as state]))
+            [ultima-verba.state :as state]
+            [ultima-verba.game :as game]))
 
 (defn handler [request]
   {:status 200
@@ -24,6 +25,16 @@
 (defn read-body [request]
   (json/parse-string (slurp (:body request)) true))
 
+(def tokens (atom {}))
+
+(defn new-token! [name]
+  (let [token (str (java.util.UUID/randomUUID))]
+    (swap! tokens assoc token name)
+    token))
+
+(defn token-name [request]
+  (get @tokens (get-in request [:headers "x-token"])))
+
 (defn cases-handler [request]
   (json-response (case-file/get-case-titles)))
 
@@ -34,7 +45,8 @@
   (let [body (read-body request)
         code (state/create-room! (:name body) (:case body))]
     (if code
-      (json-response {:code code})
+      (json-response {:code code
+                      :token (new-token! (:name body))})
       (error-response 400 "Room can not be created"))))
 
 (defn room-handler [request]
@@ -48,8 +60,18 @@
   (let [code (get-in request [:path-params :code])
         body (read-body request)]
     (if (state/join-room! code (:name body))
-      (json-response {:code code :name (:name body)})
+      (json-response {:code code
+                      :name (:name body)
+                      :token (new-token! (:name body))})
       (error-response 400 "Could not join the room"))))
+
+(defn card-handler [request]
+  (let [name (token-name request)
+        current-room (state/get-room (state/room-of name))
+        card (game/get-private-card current-room name)]
+    (if card
+      (json-response card)
+      (error-response 403 "Wrong token"))))
 
 (def app
   (ring/ring-handler
@@ -59,7 +81,8 @@
        ["/rooms" {:get rooms-handler
                   :post create-room-handler}]
        ["/rooms/:code" {:get room-handler}]
-       ["/rooms/:code/join" {:post join-room-handler}]])
+       ["/rooms/:code/join" {:post join-room-handler}]
+       ["/card" {:get card-handler}]])
     (ring/create-default-handler)))
 
 (defn start-server [port]
