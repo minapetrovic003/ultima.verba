@@ -110,6 +110,56 @@
         (json-response {:clue clue}))
       (error-response 400 "Investigation failed"))))
 
+(defn case-handler [request]
+  (let [code (get-in request [:path-params :code])
+        current-room (state/get-room code)]
+    (if current-room
+      (json-response (room/get-public-case current-room))
+      (error-response 404 "Room not found"))))
+
+(defn contradiction-handler [request]
+  (let [name (token-name request)
+        code (state/room-of name)
+        body (read-body request)
+        first-id (keyword (:first body))
+        second-id (keyword (:second body))]
+    (if (state/mark-contradiction! code name first-id second-id)
+      (json-response {:marked true})
+      (error-response 400 "Contradiction can not be marked"))))
+
+(defn next-phase-handler [request]
+  (let [name (token-name request)
+        code (state/room-of name)]
+    (if (state/next-phase! code name)
+      (json-response {:phase (:phase (state/get-room code))})
+      (error-response 400 "Phase can not be changed"))))
+
+(defn read-answers [current-case answers]
+  (into {}
+        (map (fn [question]
+               (let [id (:id question)
+                     answer (get answers id)]
+                 (if (keyword? (first (:options question)))
+                   [id (keyword answer)]
+                   [id answer])))
+             (:questions current-case))))
+
+(defn answers-handler [request]
+  (let [name (token-name request)
+        code (state/room-of name)
+        current-room (state/get-room code)
+        answers (read-answers (:case current-room) (read-body request))]
+    (if (state/send-answers! code name answers)
+      (json-response {:sent true})
+      (error-response 400 "Answers can not be sent"))))
+
+(defn results-handler [request]
+  (let [code (get-in request [:path-params :code])
+        results (state/get-results code)]
+    (if results
+      (json-response results)
+      (error-response 400 "Game is not finished"))))
+
 (def app
   (ring/ring-handler
     (ring/router
@@ -120,11 +170,15 @@
        ["/rooms/:code" {:get room-handler}]
        ["/rooms/:code/join" {:post join-room-handler}]
        ["/rooms/:code/game" {:get game-handler}]
+       ["/rooms/:code/case" {:get case-handler}]
+       ["/rooms/:code/results" {:get results-handler}]
        ["/card" {:get card-handler}]
        ["/start" {:post start-handler}]
        ["/turn" {:post turn-handler}]
-       ["/turn" {:post turn-handler}]
-       ["/investigate" {:post investigate-handler}]])
+       ["/investigate" {:post investigate-handler}]
+       ["/contradiction" {:post contradiction-handler}]
+       ["/next-phase" {:post next-phase-handler}]
+       ["/answers" {:post answers-handler}]])
     (ring/create-default-handler)))
 
 (defn start-server [port]
