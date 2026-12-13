@@ -99,6 +99,17 @@
       (json-response {:sent true})
       (error-response 400 "You can not play now"))))
 
+(defn investigate-handler [request]
+  (let [name (token-name request)
+        code (state/room-of name)
+        action (:action (read-body request))
+        clue (state/investigate! code name action)]
+    (if clue
+      (do
+        (timer/send-room-move! code name "")
+        (json-response {:clue clue}))
+      (error-response 400 "Investigation failed"))))
+
 (def app
   (ring/ring-handler
     (ring/router
@@ -111,7 +122,9 @@
        ["/rooms/:code/game" {:get game-handler}]
        ["/card" {:get card-handler}]
        ["/start" {:post start-handler}]
-       ["/turn" {:post turn-handler}]])
+       ["/turn" {:post turn-handler}]
+       ["/turn" {:post turn-handler}]
+       ["/investigate" {:post investigate-handler}]])
     (ring/create-default-handler)))
 
 (defn start-server [port]
