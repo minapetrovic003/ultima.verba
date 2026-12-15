@@ -7,5 +7,21 @@
 <body>
 <h1>Ultima Verba</h1>
 <p>A multiplayer detective game implements in Clojur</p>
+
+<div id="start-screen">
+    <h2>Create a room</h2>
+    <input id="host-name" placeholder="Your name">
+    <select id="case-list"></select>
+    <button onclick="createRoom()">Create room</button>
+
+    <h2>Join a room</h2>
+    <input id="player-name" placeholder="Your name">
+    <input id="room-code" placeholder="Room code">
+    <button onclick="joinRoom()">Join room</button>
+
+    <p id="message"></p>
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>
