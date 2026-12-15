@@ -163,7 +163,7 @@
 (def app
   (ring/ring-handler
     (ring/router
-      [["/" {:get handler}]
+      [["/status" {:get handler}]
        ["/cases" {:get cases-handler}]
        ["/rooms" {:get  rooms-handler
                   :post create-room-handler}]
@@ -179,7 +179,10 @@
        ["/contradiction" {:post contradiction-handler}]
        ["/next-phase" {:post next-phase-handler}]
        ["/answers" {:post answers-handler}]])
-    (ring/create-default-handler)))
+    (ring/routes
+      (ring/create-resource-handler {:path "/"})
+      (ring/create-default-handler))))
+
 
 (defn start-server [port]
   (jetty/run-jetty app {:port port :join? false}))
