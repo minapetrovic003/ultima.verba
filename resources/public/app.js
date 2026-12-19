@@ -94,5 +94,15 @@ async function refreshGame() {
     fillList("clue-list", game.clues);
     fillList("statement-list", game.statements);
 }
-
+async function sendTurn() {
+    const text = document.getElementById("turn-text").value;
+    const result = await postJson("/turn", {text: text});
+    if (result.error) {
+        document.getElementById("game-message").textContent = result.error;
+    } else {
+        document.getElementById("turn-text").value = "";
+        document.getElementById("game-message").textContent = "";
+        refreshGame();
+    }
+}
 loadCases();
