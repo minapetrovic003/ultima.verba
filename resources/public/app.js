@@ -9,7 +9,18 @@ async function postJson(url, data) {
     });
     return response.json();
 }
-
+async function investigate() {
+    const action = document.getElementById("turn-text").value;
+    document.getElementById("game-message").textContent = "Investigating...";
+    const result = await postJson("/investigate", {action: action});
+    if (result.error) {
+        document.getElementById("game-message").textContent = result.error;
+    } else {
+        document.getElementById("turn-text").value = "";
+        document.getElementById("game-message").textContent = "New clue: " + result.clue;
+        refreshGame();
+    }
+}
 async function loadCases() {
     const response = await fetch("/cases");
     const titles = await response.json();
