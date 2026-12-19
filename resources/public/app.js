@@ -93,6 +93,10 @@ async function refreshGame() {
     document.getElementById("game-turn").textContent = game["on-turn"];
     fillList("clue-list", game.clues);
     fillList("statement-list", game.statements);
+    const cardResponse = await fetch("/card", {headers: {"X-Token": token}});
+    const card = await cardResponse.json();
+    document.getElementById("my-role").textContent = card.role;
+    fillList("my-clues", card.clues);
 }
 async function sendTurn() {
     const text = document.getElementById("turn-text").value;
