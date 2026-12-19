@@ -28,6 +28,15 @@
     <button onclick="startGame()">Start game</button>
     <p id="room-message"></p>
 </div>
+<div id="game-screen" hidden>
+    <h2 id="game-case"></h2>
+    <p>Round: <span id="game-round"></span> | Phase: <span id="game-phase"></span></p>
+    <p>On turn: <b id="game-turn"></b></p>
+    <h3>Clues</h3>
+    <ul id="clue-list"></ul>
+    <h3>Statements</h3>
+    <ul id="statement-list"></ul>
+</div>
 
 <script src="app.js"></script>
 </body>

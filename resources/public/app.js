@@ -47,8 +47,10 @@ async function refreshRoom() {
         item.textContent = name;
         list.appendChild(item);
     });
-    if (room.status === "playing") {
-        document.getElementById("room-message").textContent = "The game has started!";
+    if (room.status !== "waiting") {
+        document.getElementById("room-screen").hidden = true;
+        document.getElementById("game-screen").hidden = false;
+        refreshGame();
     }
 }
 
@@ -71,6 +73,26 @@ async function joinRoom() {
     const code = document.getElementById("room-code").value.toUpperCase();
     const result = await postJson("/rooms/" + code + "/join", {name: name});
     enterRoom(result);
+}
+function fillList(id, items) {
+    const list = document.getElementById(id);
+    list.innerHTML = "";
+    items.forEach((text) => {
+        const item = document.createElement("li");
+        item.textContent = text;
+        list.appendChild(item);
+    });
+}
+
+async function refreshGame() {
+    const response = await fetch("/rooms/" + roomCode + "/game");
+    const game = await response.json();
+    document.getElementById("game-case").textContent = game.case;
+    document.getElementById("game-round").textContent = game.round;
+    document.getElementById("game-phase").textContent = game.phase;
+    document.getElementById("game-turn").textContent = game["on-turn"];
+    fillList("clue-list", game.clues);
+    fillList("statement-list", game.statements);
 }
 
 loadCases();
