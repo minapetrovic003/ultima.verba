@@ -108,6 +108,12 @@ async function refreshGame() {
     const card = await cardResponse.json();
     document.getElementById("my-role").textContent = card.role;
     fillList("my-clues", card.clues);
+    const inContradictions = game.phase === "contradictions";
+    document.getElementById("contradiction-box").hidden = !inContradictions;
+    if (inContradictions && !claimsLoaded) {
+        claimsLoaded = true;
+        loadClaims();
+    }
 }
 async function sendTurn() {
     const text = document.getElementById("turn-text").value;
@@ -120,4 +126,50 @@ async function sendTurn() {
         refreshGame();
     }
 }
+
+let claimsLoaded = false;
+
+function fillSelect(id, options) {
+    const select = document.getElementById(id);
+    select.innerHTML = "";
+    options.forEach((option) => {
+        const item = document.createElement("option");
+        item.value = option.value;
+        item.textContent = option.label;
+        select.appendChild(item);
+    });
+}
+
+async function loadClaims() {
+    const response = await fetch("/rooms/" + roomCode + "/case");
+    const currentCase = await response.json();
+    const claims = currentCase.claims || [];
+    const options = claims.map((claim) => {
+        return {value: claim.id, label: claim.person + ": " + claim.text};
+    });
+    fillSelect("first-claim", options);
+    fillSelect("second-claim", options);
+}
+
+async function markContradiction() {
+    const first = document.getElementById("first-claim").value;
+    const second = document.getElementById("second-claim").value;
+    const result = await postJson("/contradiction", {first: first, second: second});
+    if (result.error) {
+        document.getElementById("game-message").textContent = result.error;
+    } else {
+        document.getElementById("game-message").textContent = "Contradiction marked!";
+    }
+}
+
+async function nextPhase() {
+    const result = await postJson("/next-phase", {});
+    if (result.error) {
+        document.getElementById("game-message").textContent = result.error;
+    } else {
+        document.getElementById("game-message").textContent = "";
+    }
+}
+
+
 loadCases();

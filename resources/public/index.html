@@ -43,6 +43,13 @@
     <ul id="clue-list"></ul>
     <h3>Statements</h3>
     <ul id="statement-list"></ul>
+    <div id="contradiction-box" hidden>
+        <h3>Find a contradiction</h3>
+        <select id="first-claim"></select>
+        <select id="second-claim"></select>
+        <button onclick="markContradiction()">Mark</button>
+        <button onclick="nextPhase()">Next phase</button>
+    </div>
 </div>
 
 <script src="app.js"></script>
