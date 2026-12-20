@@ -110,11 +110,19 @@
         (json-response {:clue clue}))
       (error-response 400 "Investigation failed"))))
 
+(defn clue-texts [current-case]
+  (into {} (map (fn [clue] [(:id clue) (:text clue)])
+                (mapcat :clues (:roles current-case)))))
+
 (defn case-handler [request]
   (let [code (get-in request [:path-params :code])
         current-room (state/get-room code)]
     (if current-room
-      (json-response (room/get-public-case current-room))
+      (json-response (assoc (room/get-public-case current-room)
+                       :clue-texts (if (or (= (:phase current-room) :answers)
+                                           (= (:phase current-room) :finished))
+                                     (clue-texts (:case current-room))
+                                     {})))
       (error-response 404 "Room not found"))))
 
 (defn contradiction-handler [request]

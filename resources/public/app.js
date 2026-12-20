@@ -114,6 +114,12 @@ async function refreshGame() {
         claimsLoaded = true;
         loadClaims();
     }
+    const inAnswers = game.phase === "answers";
+    document.getElementById("answers-box").hidden = !inAnswers;
+    if (inAnswers && !questionsLoaded) {
+        questionsLoaded = true;
+        loadQuestions();
+    }
 }
 async function sendTurn() {
     const text = document.getElementById("turn-text").value;
@@ -171,5 +177,51 @@ async function nextPhase() {
     }
 }
 
+let questionsLoaded = false;
+let questions = [];
 
+function optionLabel(currentCase, option) {
+    const clueText = currentCase["clue-texts"][option];
+    if (clueText) {
+        return clueText;
+    }
+    const claim = currentCase.claims.find((claim) => claim.id === option);
+    if (claim) {
+        return claim.person + ": " + claim.text;
+    }
+    return option;
+}
+
+async function loadQuestions() {
+    const response = await fetch("/rooms/" + roomCode + "/case");
+    const currentCase = await response.json();
+    questions = currentCase.questions;
+    const box = document.getElementById("question-list");
+    box.innerHTML = "";
+    questions.forEach((question) => {
+        const title = document.createElement("p");
+        title.textContent = question.text;
+        const select = document.createElement("select");
+        select.id = "answer-" + question.id;
+        box.appendChild(title);
+        box.appendChild(select);
+        const options = question.options.map((option) => {
+            return {value: option, label: optionLabel(currentCase, option)};
+        });
+        fillSelect(select.id, options);
+    });
+}
+
+async function sendAnswers() {
+    const answers = {};
+    questions.forEach((question) => {
+        answers[question.id] = document.getElementById("answer-" + question.id).value;
+    });
+    const result = await postJson("/answers", answers);
+    if (result.error) {
+        document.getElementById("game-message").textContent = result.error;
+    } else {
+        document.getElementById("game-message").textContent = "Answers sent! Waiting for other players...";
+    }
+}
 loadCases();
