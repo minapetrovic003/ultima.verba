@@ -108,6 +108,8 @@ async function refreshGame() {
     const card = await cardResponse.json();
     document.getElementById("my-role").textContent = card.role;
     fillList("my-clues", card.clues);
+    const myTurn = game["on-turn"] === card.name && game.phase === "investigation";
+    document.getElementById("turn-box").hidden = !myTurn;
     const inContradictions = game.phase === "contradictions";
     document.getElementById("contradiction-box").hidden = !inContradictions;
     if (inContradictions && !claimsLoaded) {

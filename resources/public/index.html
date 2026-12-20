@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1>Ultima Verba</h1>
-<p>A multiplayer detective game implements in Clojur</p>
+<p>A multiplayer detective game implemented in Clojure</p>
 
 <div id="start-screen">
     <h2>Create a room</h2>
@@ -33,9 +33,12 @@
     <h2 id="game-case"></h2>
     <p>Round: <span id="game-round"></span> | Phase: <span id="game-phase"></span></p>
     <p>On turn: <b id="game-turn"></b></p>
-    <input id="turn-text" placeholder="Your statement">
-    <button onclick="sendTurn()">Say</button>
-    <button onclick="investigate()">Investigate</button>
+    <div id="turn-box" hidden>
+        <p><b>Your turn!</b></p>
+        <input id="turn-text" placeholder="Your statement">
+        <button onclick="sendTurn()">Say</button>
+        <button onclick="investigate()">Investigate</button>
+    </div>
     <p id="game-message"></p>
     <h3>My card</h3>
     <p>Role: <b id="my-role"></b></p>
