@@ -1,0 +1,97 @@
+body {
+    background: #14110f;
+    color: #e8dcc4;
+    font-family: Georgia, "Times New Roman", serif;
+    max-width: 760px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+h1 {
+    font-size: 48px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    text-align: center;
+    color: #c9a227;
+    margin-bottom: 0;
+}
+
+h1 + p {
+    text-align: center;
+    font-style: italic;
+    color: #8c7f6a;
+    margin-top: 4px;
+}
+
+h2, h3 {
+    color: #c9a227;
+    border-bottom: 1px solid #3a322a;
+    padding-bottom: 6px;
+}
+
+input, select {
+    background: #1f1a16;
+    color: #e8dcc4;
+    border: 1px solid #5a4d3e;
+    padding: 8px;
+    margin: 4px 0;
+    font-family: inherit;
+    max-width: 100%;
+}
+
+button {
+    background: #8b1e1e;
+    color: #f3e9d2;
+    border: none;
+    padding: 9px 16px;
+    margin: 4px 2px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #a82828;
+}
+
+ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+li {
+    background: #1f1a16;
+    border-left: 3px solid #5a4d3e;
+    padding: 8px 12px;
+    margin: 6px 0;
+}
+
+#clue-list li, #my-clues li {
+    background: #e8dcc4;
+    color: #2b2118;
+    border-left: none;
+    box-shadow: 2px 3px 0 #000;
+    transform: rotate(-0.5deg);
+}
+
+#clue-list li:nth-child(even), #my-clues li:nth-child(even) {
+    transform: rotate(0.5deg);
+}
+
+#statement-list li {
+    font-family: "Courier New", monospace;
+}
+
+#message, #room-message, #game-message, #game-turn {
+    color: #e0a96d;
+    font-style: italic;
+}
+
+#ranking-list li:first-child {
+    border-left-color: #c9a227;
+    color: #c9a227;
+    font-weight: bold;
+}
+
+#first-claim, #second-claim, #question-list select {
+    width: 100%;
+}
