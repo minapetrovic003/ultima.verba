@@ -120,6 +120,11 @@ async function refreshGame() {
         questionsLoaded = true;
         loadQuestions();
     }
+    if (game.phase === "finished" && !resultsLoaded) {
+        resultsLoaded = true;
+        document.getElementById("results-box").hidden = false;
+        loadResults();
+    }
 }
 async function sendTurn() {
     const text = document.getElementById("turn-text").value;
@@ -223,5 +228,16 @@ async function sendAnswers() {
     } else {
         document.getElementById("game-message").textContent = "Answers sent! Waiting for other players...";
     }
+}
+let resultsLoaded = false;
+
+async function loadResults() {
+    const response = await fetch("/rooms/" + roomCode + "/results");
+    const results = await response.json();
+    const lines = results.ranking.map((player) => {
+        return player.place + ". " + player.name + " - " + player.score + " points";
+    });
+    fillList("ranking-list", lines);
+    document.getElementById("explanation").textContent = results.explanation;
 }
 loadCases();
