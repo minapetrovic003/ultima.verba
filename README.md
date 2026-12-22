@@ -11,3 +11,16 @@ The real game was made by Niko Benke and was created in 2021. This system is not
 5. Go through good literature that will be useful to me for broader applications and different fields.
 
 Link to the game: https://www.knjizare-vulkan.rs/porodicne-igre/284800-fabula-rasa-ispricajte-svoje-price-zlocin
+
+## 3. Game Concept and Rules
+## 4. Technologies and Libraries
+## 5. Application Architecture
+## 6. Functional Programming in Clojure
+## 7. Detective Case Generation
+## 8. How too start a game?
+## 9. Usage Example
+## 10. Testing
+## 11. Performance and Benchmarking
+## 12. Current Limitations
+## 13. Future Improvements
+## 14. References
