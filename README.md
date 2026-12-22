@@ -1,22 +1,13 @@
-# ultima-verba
+# Ultima verba
 
-A Clojure library designed to ... well, that part is up to you.
+When I started thinking about the idea for this project, I was playing a game with a friend—a detective game about finding the guilty one and solving a mystery. I wanted to find a proper name for this game, so I came up with ULTIMA VERBA, meaning "finishing words" in ancient Rome. In the text below, it is described how the game system works in Clojure, how to start the game, and many more details.
 
-## Usage
+## Real game - FABULA RASA
+The real game was made by Niko Benke and was created in 2021. This system is not exactly like this game, but it was inspired by it. Of course, there are many differences, but at the center of my project is reaching several goals:
+1. Learn Clojure, stacks, and complex problems in a fun way with my friends.
+2. Make something interesting.
+3. Find differences across multiple fields.
+4. Round out one whole into a functional application and implement a dynamic LLM.
+5. Go through good literature that will be useful to me for broader applications and different fields.
 
-FIXME
-
-## License
-
-Copyright © 2026 FIXME
-
-This program and the accompanying materials are made available under the
-terms of the Eclipse Public License 2.0 which is available at
-https://www.eclipse.org/legal/epl-2.0.
-
-This Source Code may also be made available under the following Secondary
-Licenses when the conditions for such availability set forth in the Eclipse
-Public License, v. 2.0 are satisfied: GNU General Public License as published by
-the Free Software Foundation, either version 2 of the License, or (at your
-option) any later version, with the GNU Classpath Exception which is available
-at https://www.gnu.org/software/classpath/license.html.
+Link to the game: https://www.knjizare-vulkan.rs/porodicne-igre/284800-fabula-rasa-ispricajte-svoje-price-zlocin
