@@ -69,3 +69,40 @@
       (case-file/correct-answer? blackwood :culprit "Thomas Reed") => false
       (case-file/correct-answer? blackwood :key-clue :g1) => true
       (case-file/correct-answer? blackwood :time "22:15") => false)
+
+(fact "Claims must have unique ids"
+      (case-file/unique-ids? [{:id :s1} {:id :s2}]) => true
+      (case-file/unique-ids? [{:id :s1} {:id :s1}]) => false)
+
+(fact "A role must have at least one clue"
+      (case-file/valid-role?
+        {:name "Witness" :clues []}) => false)
+
+(fact "A question must have at least two options"
+      (case-file/valid-question?
+        {:text "Who is guilty?"
+         :options ["Alex"]
+         :points 10}) => false)
+
+(fact "A question must have positive points"
+      (case-file/valid-question?
+        {:text "Who is guilty?"
+         :options ["Alex" "Ana"]
+         :points -10}) => false)
+
+(fact "A claim must have a person and text"
+      (case-file/valid-claim?
+        {:person "Alex" :text "I was at home."}) => true
+      (case-file/valid-claim?
+        {:person "Alex"}) => false)
+
+(fact "Blackwood has a valid AI case structure"
+      (case-file/valid-ai-case? blackwood) => true)
+
+(fact "A case without roles is invalid"
+      (case-file/valid-ai-case?
+        (assoc blackwood :roles [])) => false)
+
+(fact "A claim cannot contradict itself"
+      (case-file/valid-ai-case?
+        (assoc blackwood :contradictions [[:s1 :s1]])) => false)

@@ -42,6 +42,62 @@
        (contradictions-valid? detective-case)
        (solution-valid? detective-case)))
 
+(defn unique-ids? [items]
+  (let [ids (map :id items)]
+    (and (every? some? ids)
+         (= (count ids) (count (distinct ids))))))
+
+(defn valid-role? [role]
+  (and (string? (:name role))
+       (vector? (:clues role))
+       (not (empty? (:clues role)))
+       (every? #(string? (:text %)) (:clues role))))
+
+(defn valid-question? [question]
+  (let [options (:options question)
+        points (:points question)]
+    (and (string? (:text question))
+         (vector? options)
+         (>= (count (distinct options)) 2)
+         (integer? points)
+         (pos? points))))
+
+(defn valid-claim? [claim]
+  (and (string? (:person claim))
+       (string? (:text claim))))
+
+(defn valid-ai-case? [detective-case]
+  (let [roles (:roles detective-case)
+        claims (:claims detective-case)
+        questions (:questions detective-case)
+        contradictions (:contradictions detective-case)]
+    (and (map? detective-case)
+         (vector? roles)
+         (vector? claims)
+         (vector? questions)
+         (vector? contradictions)
+
+         (not (empty? roles))
+         (not (empty? claims))
+         (not (empty? questions))
+         (not (empty? contradictions))
+
+         (every? valid-role? roles)
+         (every? valid-claim? claims)
+         (every? valid-question? questions)
+
+         (unique-ids? claims)
+         (unique-ids? questions)
+         (unique-ids? (all-clues detective-case))
+
+         (every? #(and (vector? %)
+                       (= 2 (count %))
+                       (apply not= %))
+                 contradictions)
+
+         (map? (:solution detective-case))
+         (valid-case? detective-case))))
+
 (defn public-case [detective-case]
   (select-keys detective-case [:id :title :description :public-info
                                :claims :questions]))
