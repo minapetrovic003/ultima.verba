@@ -5,6 +5,7 @@
             [ultima-verba.ai :as ai]
             [ultima-verba.room :as room]
             [ultima-verba.state :as state]
+            [ultima-verba.case-file :as case-file]
             [ultima-verba.game :as game]))
 
 (def fake-case
@@ -14,6 +15,26 @@
    :clues ["Clue one" "Clue two" "Clue three" "Clue four" "Clue five"]
    :suspect ["Hans Muller" "Yuki Tanaka" "Pierre Dubois"]
    :solution "Yuki Tanaka took the painting at night."})
+
+(def fake-ai-data
+  {:title "The Stolen Painting"
+   :description "A painting disappeared from a museum."
+   :suspects ["Alex" "Ana" "Mark"]
+   :locations ["Gallery" "Office" "Garden"]
+   :publicInfo ["The museum opened at nine."
+                "Three people were inside."
+                "The painting was valuable."]
+   :publicClues ["A window was open."
+                 "A camera was broken."
+                 "A glove was found."]
+   :privateClues ["You saw Alex near the gallery."
+                  "The back door was locked."
+                  "A key was missing."
+                  "The camera stopped at ten."
+                  "There was paint on a glove."]
+   :events ["enter the gallery"
+            "remove the painting"]
+   :explanation "Alex entered the gallery and stole the painting."})
 
 (defn started-ai-room []
   (-> (room/create-room-with-case "ABC123" fake-case)
@@ -120,17 +141,73 @@
           (:solution (:case (state/get-room code)))
           => "Yuki Tanaka took the painting at night.")))
 
-(fact "AI generates a valid case"
-      (let [valid-case (dissoc fake-case :id)]
-        (with-redefs [llm/complete (fn [_ _ _]
-                                     (json/generate-string valid-case))]
-          (dissoc (ai/generate-case) :id) => valid-case)))
 
-(fact "AI rejects a case with only one clue"
-      (let [invalid-case (assoc fake-case :clues ["one"])]
-        (with-redefs [llm/complete (fn [_ _ _]
-                                     (json/generate-string invalid-case))]
+(fact "AI creates five investigation roles"
+      (let [roles (ai/make-roles (:privateClues fake-ai-data))]
+        (count roles) => 5
+        (:name (first roles)) => "The Witness"
+        (get-in roles [0 :clues 0 :id]) => :c1))
+
+(fact "AI creates four claims"
+      (let [claims (ai/make-claims
+                     (:suspects fake-ai-data)
+                     (:events fake-ai-data))]
+        (count claims) => 4
+        (:person (first claims)) => "Alex"
+        (:id (first claims)) => :s1))
+
+(fact "AI creates questions with correct points"
+      (let [questions (ai/make-questions
+                        (:suspects fake-ai-data)
+                        (:locations fake-ai-data))]
+        (count questions) => 2
+        (:points (first questions)) => 30
+        (:points (second questions)) => 20))
+
+(fact "AI case contains the correct solution"
+      (let [detective-case (ai/make-case fake-ai-data)]
+        (get-in detective-case [:solution :culprit]) => "Alex"
+        (get-in detective-case [:solution :location]) => "Gallery"))
+
+(fact "AI generates a valid detective case"
+      (with-redefs [llm/complete
+                    (fn [_ _ _]
+                      (json/generate-string fake-ai-data))]
+        (let [detective-case (ai/generate-case)]
+          (case-file/valid-ai-case? detective-case) => true
+          (count (:roles detective-case)) => 5
+          (count (:contradictions detective-case)) => 2
+          (case-file/max-points detective-case) => 50)))
+
+(fact "AI rejects a case with only one private clue"
+      (let [invalid-data (assoc fake-ai-data
+                           :privateClues ["One clue"])]
+        (with-redefs [llm/complete
+                      (fn [_ _ _]
+                        (json/generate-string invalid-data))]
           (ai/generate-case) => (throws Exception))))
+
+(fact "AI rejects duplicate suspects"
+      (let [invalid-data (assoc fake-ai-data
+                           :suspects ["Alex" "Alex" "Mark"])]
+        (with-redefs [llm/complete
+                      (fn [_ _ _]
+                        (json/generate-string invalid-data))]
+          (ai/generate-case) => (throws Exception))))
+
+(fact "Players receive private clues from an AI case"
+      (let [detective-case (ai/make-case fake-ai-data)
+            ai-room (-> (room/create-room-with-case
+                          "ABC123" detective-case)
+                        (room/add-player {:name "Alex" :score 0})
+                        (room/add-player {:name "Ana" :score 0})
+                        (game/setup-game))]
+
+        (count (:clues (game/get-private-card ai-room "Alex")))
+        => 3
+
+        (count (:clues (game/get-private-card ai-room "Ana")))
+        => 2))
 
 (fact "AI does not receive the solution"
       (with-redefs [llm/complete (fn [prompt _ _]
