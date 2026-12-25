@@ -2,7 +2,7 @@
   :description "A multiplayer detective game"
   :dependencies [[org.clojure/clojure "1.12.2"]
                  [org.clojure/core.async "1.6.681"]
-                 [clj-http "3.13.0"]
+                 [de.kherud/llama "4.2.0"]
                  [cheshire "5.13.0"]
                  [ring "1.12.2"]
                  [metosin/reitit-ring "0.7.2"]]

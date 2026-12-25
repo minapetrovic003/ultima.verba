@@ -1,6 +1,6 @@
 (ns ultima-verba.ai-test
   (:require [midje.sweet :refer [fact => throws]]
-            [clj-http.client :as http]
+            [ultima-verba.local-llm :as llm]
             [cheshire.core :as json]
             [ultima-verba.ai :as ai]
             [ultima-verba.room :as room]
@@ -15,10 +15,6 @@
    :suspect ["Hans Muller" "Yuki Tanaka" "Pierre Dubois"]
    :solution "Yuki Tanaka took the painting at night."})
 
-(defn ai-answer [content]
-  {:body (json/generate-string
-           {:choices [{:message {:content content}}]})})
-
 (defn started-ai-room []
   (-> (room/create-room-with-case "ABC123" fake-case)
       (room/add-player {:name "Alex" :score 0})
@@ -32,7 +28,7 @@
           (:status ai-room) => :waiting)))
 
 (fact "If the AI does not work, a normal case is used"
-      (with-redefs [ai/generate-case (fn [] (throw (Exception. "LM Studio is not running")))]
+      (with-redefs [ai/generate-case (fn [] (throw (Exception. "Missing model")))]
         (:title (:case (room/create-ai-room "ABC123"))) => "The Missing Necklace"))
 
 (fact "All players in one room have the same AI case"
@@ -81,14 +77,14 @@
         (:player (first (:extra-clues ai-room))) => "Alex"))
 
 (fact "The AI makes a new clue from the answer"
-      (with-redefs [http/post (fn [url options]
-                                (ai-answer "{\"clue\": \"A ladder was found.\"}"))]
+      (with-redefs [llm/complete (fn [_ _ _]
+                                "{\"clue\": \"A ladder was found.\"}")]
         (ai/new-clue fake-case ["Clue one"] "search the garden") => "A ladder was found."))
 
 (fact "A wrong AI answer is not accepted"
-      (with-redefs [http/post (fn [url options] (ai-answer "this is not json"))]
+      (with-redefs [llm/complete (fn [_ _ _] "this is not json")]
         (ai/new-clue fake-case ["Clue one"] "search") => (throws Exception))
-      (with-redefs [http/post (fn [url options] (ai-answer "{\"text\": \"no clue key\"}"))]
+      (with-redefs [llm/complete (fn [_ _ _] "{\"text\": \"no clue key\"}")]
         (ai/new-clue fake-case ["Clue one"] "search") => (throws Exception)))
 
 (fact "The player on turn can investigate and the turn goes on"
@@ -123,3 +119,22 @@
           (state/investigate! code "Alex" "talk to Hans")
           (:solution (:case (state/get-room code)))
           => "Yuki Tanaka took the painting at night.")))
+
+(fact "AI generates a valid case"
+      (let [valid-case (dissoc fake-case :id)]
+        (with-redefs [llm/complete (fn [_ _ _]
+                                     (json/generate-string valid-case))]
+          (dissoc (ai/generate-case) :id) => valid-case)))
+
+(fact "AI rejects a case with only one clue"
+      (let [invalid-case (assoc fake-case :clues ["one"])]
+        (with-redefs [llm/complete (fn [_ _ _]
+                                     (json/generate-string invalid-case))]
+          (ai/generate-case) => (throws Exception))))
+
+(fact "AI does not receive the solution"
+      (with-redefs [llm/complete (fn [prompt _ _]
+                                   (when (.contains prompt (:solution fake-case))
+                                     (throw (Exception. "Solution is visible")))
+                                   (json/generate-string {:clue "Dust on the frame."}))]
+        (ai/new-clue fake-case [] "inspect frame") => "Dust on the frame."))
