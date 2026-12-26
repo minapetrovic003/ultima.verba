@@ -33,7 +33,7 @@
                   "The camera stopped at ten."
                   "There was paint on a glove."]
    :events ["enter the gallery"
-            "remove the painting"]
+            "open the office door"]
    :explanation "Alex entered the gallery and stole the painting."})
 
 (defn started-ai-room []
@@ -148,13 +148,27 @@
         (:name (first roles)) => "The Witness"
         (get-in roles [0 :clues 0 :id]) => :c1))
 
-(fact "AI creates four claims"
-      (let [claims (ai/make-claims
-                     (:suspects fake-ai-data)
-                     (:events fake-ai-data))]
-        (count claims) => 4
-        (:person (first claims)) => "Alex"
-        (:id (first claims)) => :s1))
+(fact "Each suspect makes two statements"
+      (let [claims (ai/make-claims fake-ai-data)]
+        (frequencies (map :person claims)) => {"Alex" 2 "Ana" 2 "Mark" 2}))
+
+(fact "Shuffling keeps the right pairs and leaves two neutral statements"
+      (let [mystery (ai/make-case fake-ai-data)
+            claims (:claims mystery)
+            text-for (fn [id] (:text (case-file/find-claim mystery id)))
+            pairs (mapv #(mapv text-for %) (:contradictions mystery))]
+        (count (distinct (map :id claims))) => 6
+        pairs => [["I did not enter the gallery." "I saw Alex enter the gallery."]
+                  ["I did not open the office door." "I saw Ana open the office door."]]))
+
+(fact "Public and private clues cannot repeat"
+      (let [data (assoc-in fake-ai-data [:privateClues 0] " A WINDOW WAS OPEN. ")]
+        (with-redefs [llm/complete (fn [_ _ _] (json/generate-string data))]
+          (ai/generate-case) => (throws Exception))))
+
+(fact "Investigation cannot return a known clue"
+      (with-redefs [llm/complete (fn [_ _ _] (json/generate-string {:clue " Dust "}))]
+        (ai/new-clue fake-case ["dust"] "inspect frame") => (throws Exception)))
 
 (fact "AI creates questions with correct points"
       (let [questions (ai/make-questions
@@ -215,3 +229,12 @@
                                      (throw (Exception. "Solution is visible")))
                                    (json/generate-string {:clue "Dust on the frame."}))]
         (ai/new-clue fake-case [] "inspect frame") => "Dust on the frame."))
+
+(fact "AI tries once more after repeated clues"
+      (let [bad (assoc-in fake-ai-data [:privateClues 0] "A window was open.")
+            responses (atom [bad fake-ai-data])]
+        (with-redefs [llm/complete (fn [_ _ _]
+                                     (let [data (first @responses)]
+                                       (swap! responses rest)
+                                       (json/generate-string data)))]
+          (:title (ai/generate-case)) => "The Stolen Painting")))
