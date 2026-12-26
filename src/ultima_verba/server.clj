@@ -42,12 +42,22 @@
 (defn rooms-handler [request]
   (json-response (state/waiting-rooms)))
 
+(defn create-game-room [name case-id]
+  (if (= case-id "ai")
+    (state/create-ai-room! name)
+    (state/create-room! name case-id)))
+
 (defn create-room-handler [request]
   (let [body (read-body request)
-        code (state/create-room! (:name body) (:case body))]
+        name (:name body)
+        case-id (:case body)
+        code (create-game-room name case-id)]
     (if code
-      (json-response {:code  code
-                      :token (new-token! (:name body))})
+      (let [current-room (state/get-room code)]
+        (json-response
+          {:code code
+           :token (new-token! name)
+           :fallback (boolean (:fallback current-room))}))
       (error-response 400 "Room can not be created"))))
 
 (defn room-handler [request]

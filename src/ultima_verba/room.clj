@@ -105,7 +105,7 @@
     (create-room-with-case code (ai/generate-case))
     (catch Exception e
       (println "AI case was not generated, using a normal case:" (.getMessage e))
-      (create-room code 1))))
+      (assoc (create-room code 1) :fallback true))))
 
 (defn visible-clues [room]
   (let [public-clues (:public-clues (:case room))
