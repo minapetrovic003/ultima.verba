@@ -84,6 +84,7 @@
 
 (defn get-room-info [room]
   {:code            (:code room)
+   :host            (:host room)
    :case            (:title (:case room))
    :players         (get-player-names room)
    :player-count    (player-count room)

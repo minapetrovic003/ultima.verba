@@ -62,9 +62,13 @@
 
 (defn room-handler [request]
   (let [code (get-in request [:path-params :code])
-        current-room (state/get-room code)]
+        current-room (state/get-room code)
+        name (token-name request)]
     (if current-room
-      (json-response (room/get-room-info current-room))
+      (json-response
+        (assoc (room/get-room-info current-room)
+          :is-host (and (some? name)
+                        (= name (:host current-room)))))
       (error-response 404 "Room not found"))))
 
 (defn join-room-handler [request]
@@ -75,6 +79,15 @@
                       :name  (:name body)
                       :token (new-token! (:name body))})
       (error-response 400 "Could not join the room"))))
+
+(defn leave-room-handler [request]
+  (let [name (token-name request)
+        token (get-in request [:headers "x-token"])]
+    (if (and name (state/leave-room! name))
+      (do
+        (swap! tokens dissoc token)
+        (json-response {:left true}))
+      (error-response 400 "Can not leave the room"))))
 
 (defn card-handler [request]
   (let [name (token-name request)
@@ -191,6 +204,7 @@
        ["/rooms/:code/case" {:get case-handler}]
        ["/rooms/:code/results" {:get results-handler}]
        ["/card" {:get card-handler}]
+       ["/leave" {:post leave-room-handler}]
        ["/start" {:post start-handler}]
        ["/turn" {:post turn-handler}]
        ["/investigate" {:post investigate-handler}]

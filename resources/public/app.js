@@ -64,20 +64,58 @@ function enterRoom(result) {
 }
 
 async function refreshRoom() {
-    const response = await fetch("/rooms/" + roomCode);
+    const response = await fetch("/rooms/" + roomCode, {
+        headers: {"X-Token": token}
+    });
+
+    if (!response.ok) {
+        return;
+    }
+
     const room = await response.json();
+
     document.getElementById("room-case").textContent = room.case;
+
     const list = document.getElementById("player-list");
     list.innerHTML = "";
+
     room.players.forEach((name) => {
         const item = document.createElement("li");
-        item.textContent = name;
+
+        if (name === room.host) {
+            item.textContent = name + " (Host)";
+        } else {
+            item.textContent = name;
+        }
+
         list.appendChild(item);
     });
+
+    const startButton = document.getElementById("start-button");
+
+    startButton.hidden = !room["is-host"];
+    startButton.disabled = room.players.length < 2;
+
     if (room.status !== "waiting") {
         document.getElementById("room-screen").hidden = true;
         document.getElementById("game-screen").hidden = false;
         refreshGame();
+    }
+}
+
+async function leaveRoom() {
+    const message = document.getElementById("room-message");
+
+    try {
+        const result = await postJson("/leave", {});
+
+        if (result.error) {
+            message.textContent = result.error;
+        } else if (result.left) {
+            window.location.reload();
+        }
+    } catch (error) {
+        message.textContent = "Could not leave the room.";
     }
 }
 

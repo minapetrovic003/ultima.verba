@@ -27,7 +27,13 @@
     <h2>Room <span id="room-title"></span></h2>
     <p id="room-case"></p>
     <ul id="player-list"></ul>
-    <button onclick="startGame()">Start game</button>
+    <button id="start-button" onclick="startGame()" hidden>
+        Start game
+    </button>
+
+    <button id="leave-button" onclick="leaveRoom()">
+        Leave room
+    </button>
     <p id="room-message"></p>
 </div>
 <div id="game-screen" hidden>

@@ -80,3 +80,76 @@
             request {:headers {"x-token" token}}]
 
         (server/token-name request) => "Mina"))
+
+(defn leave-request [token]
+  {:request-method :post
+   :uri "/leave"
+   :headers {"x-token" token}})
+
+(fact "Player can leave a waiting room"
+      (state/reset-state!)
+      (let [code (state/create-room! "Mina" 4)]
+        (state/join-room! code "Ana")
+
+        (let [token (server/new-token! "Ana")
+              response (server/app (leave-request token))]
+
+          (:status response) => 200
+          (:left (response-body response)) => true
+          (state/room-of "Ana") => nil
+          (count (:players (state/get-room code))) => 1)))
+
+(fact "When host leave, another player become hoste"
+      (state/reset-state!)
+      (let [response (server/app (room-request "Mina" 4))
+            body (response-body response)
+            code (:code body)
+            token (:token body)]
+
+        (state/join-room! code "Ana")
+        (state/join-room! code "Marko")
+
+        (server/app (leave-request token))
+
+        (:host (state/get-room code)) => "Ana"
+        (count (:players (state/get-room code))) => 2))
+
+(fact "Delitin the empty room"
+      (state/reset-state!)
+      (let [response (server/app (room-request "Mina" 4))
+            body (response-body response)
+            code (:code body)
+            token (:token body)]
+
+        (server/app (leave-request token))
+
+        (state/get-room code) => nil))
+
+(fact "Player cannot leave with an invalid token"
+      (state/reset-state!)
+      (let [response (server/app (leave-request "wrong-token"))]
+        (:status response) => 400))
+
+(fact "Token is removed after leaving the room"
+      (state/reset-state!)
+      (let [response (server/app (room-request "Mina" 4))
+            token (:token (response-body response))
+            request (leave-request token)]
+
+        (server/app request)
+
+        (server/token-name request) => nil))
+
+(fact "Server recognizes the room host"
+      (state/reset-state!)
+      (let [response (server/app (room-request "Mina" 4))
+            body (response-body response)
+            code (:code body)
+            token (:token body)
+            request {:request-method :get
+                     :uri (str "/rooms/" code)
+                     :headers {"x-token" token}}
+            info (response-body (server/app request))]
+
+        (:host info) => "Mina"
+        (:is-host info) => true))
