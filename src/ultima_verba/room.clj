@@ -122,6 +122,7 @@
 (defn get-public-case [room]
   {:title       (:title (:case room))
    :description (:description (:case room))
+   :public-info (:public-info (:case room))
    :suspects    (:suspect (:case room))
    :claims      (:claims (:case room))
    :questions   (:questions (:case room))

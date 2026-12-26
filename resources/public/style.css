@@ -95,3 +95,34 @@ li {
 #first-claim, #second-claim, #question-list select {
     width: 100%;
 }
+
+#loading-message {
+    color: #c9a227;
+    font-style: italic;
+    margin-top: 15px;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#case-info {
+    background: #1f1a16;
+    border: 1px solid #5a4d3e;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+#case-description {
+    line-height: 1.6;
+    font-style: italic;
+}
+
+#suspect-list li {
+    border-left: 3px solid #8b1e1e;
+}
+
+#public-info-list li {
+    border-left: 3px solid #c9a227;
+}

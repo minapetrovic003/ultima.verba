@@ -13,12 +13,13 @@
     <h2>Create a room</h2>
     <input id="host-name" placeholder="Your name">
     <select id="case-list"></select>
-    <button onclick="createRoom()">Create room</button>
+    <button id="create-button" onclick="createRoom()">Create room</button>
+    <p id="loading-message" hidden>Generating AI mystery...</p>
 
     <h2>Join a room</h2>
     <input id="player-name" placeholder="Your name">
     <input id="room-code" placeholder="Room code">
-    <button onclick="joinRoom()">Join room</button>
+    <button id="join-button" onclick="joinRoom()">Join room</button>
 
     <p id="message"></p>
 </div>
@@ -31,6 +32,19 @@
 </div>
 <div id="game-screen" hidden>
     <h2 id="game-case"></h2>
+    <div id="case-info">
+        <p id="case-description"></p>
+
+        <div id="suspects-box" hidden>
+            <h3>Suspects</h3>
+            <ul id="suspect-list"></ul>
+        </div>
+
+        <div id="public-info-box" hidden>
+            <h3>Case information</h3>
+            <ul id="public-info-list"></ul>
+        </div>
+    </div>
     <p>Round: <span id="game-round"></span> | Phase: <span id="game-phase"></span></p>
     <p>On turn: <b id="game-turn"></b></p>
     <div id="turn-box" hidden>

@@ -9,6 +9,7 @@ async function postJson(url, data) {
     });
     return response.json();
 }
+
 async function investigate() {
     const action = document.getElementById("turn-text").value;
     document.getElementById("game-message").textContent = "Investigating...";
@@ -21,16 +22,23 @@ async function investigate() {
         refreshGame();
     }
 }
+
 async function loadCases() {
     const response = await fetch("/cases");
     const titles = await response.json();
     const list = document.getElementById("case-list");
+
     titles.forEach((title, index) => {
         const option = document.createElement("option");
         option.value = index + 1;
         option.textContent = title;
         list.appendChild(option);
     });
+
+    const aiOption = document.createElement("option");
+    aiOption.value = "ai";
+    aiOption.textContent = "Generate AI Mystery";
+    list.appendChild(aiOption);
 }
 
 function enterRoom(result) {
@@ -39,9 +47,17 @@ function enterRoom(result) {
     } else {
         token = result.token;
         roomCode = result.code;
+
         document.getElementById("start-screen").hidden = true;
         document.getElementById("room-screen").hidden = false;
         document.getElementById("room-title").textContent = roomCode;
+
+        if (result.fallback) {
+            document.getElementById("room-message").textContent =
+                "AI generation failed. A normal case was selected.";
+        }
+
+        loadCaseInfo();
         refreshRoom();
         setInterval(refreshRoom, 2000);
     }
@@ -73,10 +89,41 @@ async function startGame() {
 }
 
 async function createRoom() {
-    const name = document.getElementById("host-name").value;
-    const caseId = Number(document.getElementById("case-list").value);
-    const result = await postJson("/rooms", {name: name, case: caseId});
-    enterRoom(result);
+    const name = document.getElementById("host-name").value.trim();
+    const selectedCase = document.getElementById("case-list").value;
+    const message = document.getElementById("message");
+
+    if (!name) {
+        message.textContent = "Please enter your name.";
+        return;
+    }
+
+    if (!selectedCase) {
+        message.textContent = "Please select a case.";
+        return;
+    }
+
+    const caseId = selectedCase === "ai" ? "ai" : Number(selectedCase);
+
+    message.textContent = "";
+
+    if (caseId === "ai") {
+        setLoading(true);
+    }
+
+    try {
+        const result = await postJson("/rooms", {
+            name: name,
+            case: caseId
+        });
+
+        enterRoom(result);
+
+    } catch (error) {
+        message.textContent = "Could not create room.";
+    } finally {
+        setLoading(false);
+    }
 }
 
 async function joinRoom() {
@@ -85,6 +132,7 @@ async function joinRoom() {
     const result = await postJson("/rooms/" + code + "/join", {name: name});
     enterRoom(result);
 }
+
 function fillList(id, items) {
     const list = document.getElementById(id);
     list.innerHTML = "";
@@ -93,6 +141,37 @@ function fillList(id, items) {
         item.textContent = text;
         list.appendChild(item);
     });
+}
+
+async function loadCaseInfo() {
+    try {
+        const response = await fetch("/rooms/" + roomCode + "/case");
+
+        if (!response.ok) {
+            throw new Error("Case not found");
+        }
+
+        const currentCase = await response.json();
+
+        document.getElementById("case-description").textContent =
+            currentCase.description;
+
+        const suspects = currentCase.suspects || [];
+        const publicInfo = currentCase["public-info"] || [];
+
+        document.getElementById("suspects-box").hidden =
+            suspects.length === 0;
+
+        document.getElementById("public-info-box").hidden =
+            publicInfo.length === 0;
+
+        fillList("suspect-list", suspects);
+        fillList("public-info-list", publicInfo);
+
+    } catch (error) {
+        document.getElementById("case-description").textContent =
+            "Could not load case information.";
+    }
 }
 
 async function refreshGame() {
@@ -128,6 +207,7 @@ async function refreshGame() {
         loadResults();
     }
 }
+
 async function sendTurn() {
     const text = document.getElementById("turn-text").value;
     const result = await postJson("/turn", {text: text});
@@ -231,6 +311,7 @@ async function sendAnswers() {
         document.getElementById("game-message").textContent = "Answers sent! Waiting for other players...";
     }
 }
+
 let resultsLoaded = false;
 
 async function loadResults() {
@@ -242,4 +323,12 @@ async function loadResults() {
     fillList("ranking-list", lines);
     document.getElementById("explanation").textContent = results.explanation;
 }
+
 loadCases();
+function setLoading(loading) {
+    document.getElementById("loading-message").hidden = !loading;
+    document.getElementById("create-button").disabled = loading;
+    document.getElementById("join-button").disabled = loading;
+    document.getElementById("case-list").disabled = loading;
+    document.getElementById("host-name").disabled = loading;
+}
