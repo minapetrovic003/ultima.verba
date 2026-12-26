@@ -154,7 +154,8 @@
 (defn start-game! [code name]
   (let [started (dosync
                   (let [current-room (get @rooms code)]
-                    (if (and current-room (= (:host current-room) name))
+                    (if (and current-room (= (:status current-room) :waiting)
+                           (= (:host current-room) name))
                       (let [started-room (game/setup-game current-room)]
                         (alter rooms assoc code started-room)
                         (= (:status started-room) :playing))

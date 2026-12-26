@@ -109,6 +109,7 @@
         current-room (state/get-room code)]
     (if current-room
       (json-response (assoc (game/get-game-info current-room)
+                       :time-left (timer/time-left code)
                        :clues (room/visible-clues current-room)))
       (error-response 404 "Room not found"))))
 
@@ -126,11 +127,9 @@
   (let [name (token-name request)
         code (state/room-of name)
         action (:action (read-body request))
-        clue (state/investigate! code name action)]
+        clue (timer/investigate! code name action)]
     (if clue
-      (do
-        (timer/send-room-move! code name "")
-        (json-response {:clue clue}))
+      (json-response {:clue clue})
       (error-response 400 "Investigation failed"))))
 
 (defn clue-texts [current-case]

@@ -212,9 +212,37 @@ async function loadCaseInfo() {
     }
 }
 
+let turnEnd = 0;
+
+function showTime() {
+    const clock = document.getElementById("turn-clock");
+    if (!turnEnd) return;
+    const seconds = Math.max(0, Math.ceil((turnEnd - Date.now()) / 1000));
+    clock.textContent = "Time left: " + seconds + " s";
+}
+
+function updateClock(game) {
+    const clock = document.getElementById("turn-clock");
+    const left = game["time-left"];
+    turnEnd = 0;
+    clock.hidden = game.phase !== "investigation" || left == null;
+
+    if (clock.hidden) return;
+
+    if (left === "paused") {
+        clock.textContent = "Investigating... Timer paused.";
+    } else {
+        turnEnd = Date.now() + left;
+        showTime();
+    }
+}
+
+setInterval(showTime, 250);
+
 async function refreshGame() {
     const response = await fetch("/rooms/" + roomCode + "/game");
     const game = await response.json();
+    updateClock(game);
     document.getElementById("game-case").textContent = game.case;
     document.getElementById("game-round").textContent = game.round;
     document.getElementById("game-phase").textContent = game.phase;
@@ -225,7 +253,8 @@ async function refreshGame() {
     const card = await cardResponse.json();
     document.getElementById("my-role").textContent = card.role;
     fillList("my-clues", card.clues);
-    const myTurn = game["on-turn"] === card.name && game.phase === "investigation";
+    const myTurn = game["on-turn"] === card.name &&
+        game.phase === "investigation" && game["time-left"] > 0;
     document.getElementById("turn-box").hidden = !myTurn;
     const inContradictions = game.phase === "contradictions";
     document.getElementById("contradiction-box").hidden = !inContradictions;
