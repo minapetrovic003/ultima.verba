@@ -89,6 +89,8 @@
              (cond
                (= :waiting (:status r))
                (state/leave-room! name)
+               (= :finished (:status r))
+               (state/leave-finished-room! name)
 
                (timer/still-investigating? r)
                (timer/submit-move! code {:player name :leave true})

@@ -331,3 +331,30 @@
         (state/leave-game! "Alex") => true
         (:status (state/get-room code)) => :finished
         (map :name (:ranking (state/get-results code))) => ["Ana"]))
+
+(fact "Players can return to the menu after a game"
+      (let [code (blackwood-game)]
+
+        (state/leave-finished-room! "Alex") => false
+
+        (end-investigation code)
+        (state/next-phase! code "Alex")
+
+        (state/send-answers! code "Alex" correct-answers)
+        (state/send-answers! code "Ana" wrong-answers)
+
+        (let [results (state/get-results code)]
+
+          (state/leave-finished-room! "Alex") => true
+
+          (state/room-of "Alex") => nil
+
+          (state/get-results code) => results
+
+          (string? (state/create-room! "Alex" 4)) => true
+
+          (state/leave-finished-room! "Ana") => true
+
+          (state/get-room code) => nil))
+
+      (state/reset-state!))

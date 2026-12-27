@@ -357,3 +357,15 @@
   (let [current-room (get-room code)
         results (game/get-results current-room)]
     results))
+
+(defn leave-finished-room! [name]
+  (dosync
+    (let [code (room-of name)
+          r (get @rooms code)]
+      (if (= :finished (:status r))
+        (do
+          (alter player-rooms dissoc name)
+          (when-not (some #{code} (vals @player-rooms))
+            (alter rooms dissoc code))
+          true)
+        false))))
