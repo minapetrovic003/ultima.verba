@@ -314,3 +314,20 @@
         (state/join-room! code "Ana")
         (state/start-game! code "Alex")
         (:role (game/get-private-card (state/get-room code) "Ana")) => "The Guard"))
+
+(fact "Host leaves during investigation"
+      (let [code (blackwood-game)]
+        (state/leave-game! "Alex") => true
+        (:host (state/get-room code)) => "Ana"
+        (game/current-player (state/get-room code)) => "Ana"
+        (state/leave-game! "Ana") => true
+        (state/get-room code) => nil))
+
+(fact "Leaving does not block results"
+      (let [code (blackwood-game)]
+        (end-investigation code)
+        (state/next-phase! code "Alex")
+        (state/send-answers! code "Ana" correct-answers)
+        (state/leave-game! "Alex") => true
+        (:status (state/get-room code)) => :finished
+        (map :name (:ranking (state/get-results code))) => ["Ana"]))

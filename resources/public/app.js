@@ -104,7 +104,11 @@ async function refreshRoom() {
 }
 
 async function leaveRoom() {
-    const message = document.getElementById("room-message");
+    const inGame = !document.getElementById("game-screen").hidden;
+
+    const message = document.getElementById(
+        inGame ? "game-message" : "room-message"
+    );
 
     try {
         const result = await postJson("/leave", {});
@@ -246,6 +250,8 @@ async function refreshGame() {
     document.getElementById("game-case").textContent = game.case;
     document.getElementById("game-round").textContent = game.round;
     document.getElementById("game-phase").textContent = game.phase;
+    document.getElementById("leave-game-button").hidden =
+        game.phase === "finished";
     document.getElementById("game-turn").textContent = game["on-turn"];
     fillList("clue-list", game.clues);
     fillList("statement-list", game.statements);
@@ -392,6 +398,7 @@ async function loadResults() {
 }
 
 loadCases();
+
 function setLoading(loading) {
     document.getElementById("loading-message").hidden = !loading;
     document.getElementById("create-button").disabled = loading;

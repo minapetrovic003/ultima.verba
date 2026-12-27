@@ -110,22 +110,41 @@
       (log-event! :player-left {:code code :name name}))
     (boolean code)))
 
+(declare finish-answers!)
+
 (defn leave-game! [name]
-  (let [code (dosync
-               (let [code (get @player-rooms name)
-                     room (get @rooms code)]
-                 (when (and room (= (:status room) :playing))
-                   (let [room (game/mark-left room name)
-                         new-room (if (= (:host room) name)
-                                    (assoc room :host
-                                                (first (game/active-player-names room)))
-                                    room)]
-                     (alter rooms assoc code (game/check-phase (game/skip-left-players new-room)))
-                     (alter player-rooms dissoc name)
-                     code))))]
-    (when code
+  (let [code (room-of name)
+        old (dosync
+              (let [r (get @rooms code)]
+                (when (and (= :playing (:status r))
+                           (= code (room-of name)))
+                  (let [updated (game/mark-left r name)
+                        active (game/active-player-names updated)]
+                    (alter player-rooms dissoc name)
+                    (if (empty? active)
+                      (alter rooms dissoc code)
+                      (alter rooms assoc code
+                             (cond-> updated
+                                     (= name (:host r))
+                                     (assoc :host (first active))
+
+                                     (= :investigation (:phase r))
+                                     game/skip-left-players
+
+                                     (= :investigation (:phase r))
+                                     game/check-phase)))
+                    r))))]
+
+    (when old
+      (when-let [box (get-in old [:answer-boxes name])]
+        (deliver box {})
+        (when (and (get-room code)
+                   (answers/all-submitted? (:answer-boxes old)))
+          (finish-answers! code)))
+
       (log-event! :player-left-game {:code code :name name}))
-    (boolean code)))
+
+    (boolean old)))
 
 (defn switch-room! [name new-code]
   (let [switched (dosync

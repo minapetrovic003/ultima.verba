@@ -55,8 +55,8 @@
     (if code
       (let [current-room (state/get-room code)]
         (json-response
-          {:code code
-           :token (new-token! name)
+          {:code     code
+           :token    (new-token! name)
            :fallback (boolean (:fallback current-room))}))
       (error-response 400 "Room can not be created"))))
 
@@ -82,12 +82,23 @@
 
 (defn leave-room-handler [request]
   (let [name (token-name request)
+        code (state/room-of name)
+        r (state/get-room code)
         token (get-in request [:headers "x-token"])]
-    (if (and name (state/leave-room! name))
+    (if (and name
+             (cond
+               (= :waiting (:status r))
+               (state/leave-room! name)
+
+               (timer/still-investigating? r)
+               (timer/submit-move! code {:player name :leave true})
+
+               :else
+               (state/leave-game! name)))
       (do
         (swap! tokens dissoc token)
         (json-response {:left true}))
-      (error-response 400 "Can not leave the room"))))
+      (error-response 400 "Cannot leave now. Try again in few seconds."))))
 
 (defn card-handler [request]
   (let [name (token-name request)

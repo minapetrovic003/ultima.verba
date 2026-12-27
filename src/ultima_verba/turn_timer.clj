@@ -1,5 +1,6 @@
 (ns ultima-verba.turn-timer
-  (:require [clojure.core.async
+  (:require [ultima-verba.game :as game]
+            [clojure.core.async
              :refer [chan >!! alts! go-loop timeout close! go <! thread offer!]]
             [ultima-verba.state :as state]))
 
@@ -47,6 +48,13 @@
               (swap! clocks dissoc code)
               :stopped)
 
+            (:leave move)
+            (let [on-turn (= player (game/current-player (state/get-room code)))
+                  left (state/leave-game! player)]
+              (deliver reply left)
+              (recur (if (and left on-turn)
+                       (+ (now) wait-time)
+                       end)))
             action
             (let [remaining (time-left code)
                   _ (swap! clocks assoc code :paused)

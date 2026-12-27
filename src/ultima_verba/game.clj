@@ -292,7 +292,7 @@
                (rest remaining-answers))))))
 
 (defn ranking [room]
-  (let [players (:players room)
+  (let [players (remove :left (:players room))
         sorted-players (sort-by :score players)
         reversed-players (reverse sorted-players)]
     (map (fn [current-player]
