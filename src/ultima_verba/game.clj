@@ -188,38 +188,19 @@
    :players    (map :name (get-public-players room))
    :statements (statement-texts (:statements room))})
 
+(defn same-pair? [pair a b]
+  (or (= pair [a b]) (= pair [b a])))
+
 (defn real-contradiction? [room first-id second-id]
-  (let [current-case (:case room)
-        contradictions (:contradictions current-case)
-        first-pair [first-id second-id]
-        second-pair [second-id first-id]
-        found (filter (fn [pair]
-                        (if (= pair first-pair)
-                          true
-                          (if (= pair second-pair)
-                            true
-                            false)))
-                      contradictions)]
-    (if (> (count found) 0)
-      true
-      false)))
+  (let [pairs (get-in room [:case :contradictions])]
+    (boolean (some #(same-pair? % first-id second-id) pairs))))
 
 (defn already-marked? [room name first-id second-id]
-  (let [marked (:marked room)
-        first-pair [first-id second-id]
-        second-pair [second-id first-id]
-        found (filter (fn [mark]
-                        (if (= (:player mark) name)
-                          (if (= (:pair mark) first-pair)
-                            true
-                            (if (= (:pair mark) second-pair)
-                              true
-                              false))
-                          false))
-                      marked)]
-    (if (> (count found) 0)
-      true
-      false)))
+  (boolean
+    (some (fn [mark]
+            (and (= name (:player mark))
+                 (same-pair? (:pair mark) first-id second-id)))
+          (:marked room))))
 
 (defn change-score [room name points]
   (let [players (:players room)
