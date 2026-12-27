@@ -10,6 +10,19 @@
 <p>A multiplayer detective game implemented in Clojure</p>
 
 <div id="start-screen">
+    <details id="game-rules">
+        <summary>How to play a game?</summary>
+        <p>No. of players: 2 - 5</p>
+        <ul>
+            <li>You gate a glue just for you,first read your clues after thet investigate case.</li>
+            <li>Evry player have 30 secunds for they turn.</li>
+            <li>Share information or investigate for new clues.</li>
+            <li>After 3 rounds, find contradictions.</li>
+            <li>In the end, is time to answer to the last question and solve the mistery.</li>
+        </ul>
+        <p>Corect answer: +10 points</p>
+        <p>Wrong answer: -5 points</p>
+    </details>
     <h2>Create a room</h2>
     <input id="host-name" placeholder="Your name">
     <select id="case-list"></select>
@@ -27,6 +40,7 @@
     <h2>Room <span id="room-title"></span></h2>
     <p id="room-case"></p>
     <ul id="player-list"></ul>
+    <p id="waiting-message"></p>
     <button id="start-button" onclick="startGame()" hidden>
         Start game
     </button>
@@ -51,9 +65,15 @@
             <ul id="public-info-list"></ul>
         </div>
     </div>
-    <p>Round: <span id="game-round"></span> | Phase: <span id="game-phase"></span></p>
-    <p>On turn: <b id="game-turn"></b></p>
-    <p id="turn-clock" hidden></p>
+    <div id="game-status">
+        <p>Phase: <b id="game-phase"></b></p>
+
+        <div id="turn-info">
+            <p>Round: <b id="game-round"></b> / 3</p>
+            <p>On turn: <b id="game-turn"></b></p>
+            <p id="turn-clock" hidden></p>
+        </div>
+    </div>
     <div id="turn-box" hidden>
         <p><b>Your turn!</b></p>
         <input id="turn-text" placeholder="Your statement">
@@ -64,10 +84,14 @@
     <button id="leave-game-button" onclick="leaveRoom()">
         Leave game
     </button>
-    <h3>My card</h3>
-    <p>Role: <b id="my-role"></b></p>
-    <ul id="my-clues"></ul>
-    <h3>Clues</h3>
+    <div id="private-card">
+        <h3>My private card</h3>
+        <p>Role: <b id="my-role"></b></p>
+        <p class="small-text">Only you can see these clues.</p>
+        <ul id="my-clues"></ul>
+    </div>
+
+    <h3>Public clues</h3>
     <ul id="clue-list"></ul>
     <h3>Statements</h3>
     <ul id="statement-list"></ul>
@@ -76,7 +100,9 @@
         <select id="first-claim"></select>
         <select id="second-claim"></select>
         <button onclick="markContradiction()">Mark</button>
-        <button onclick="nextPhase()">Next phase</button>
+        <button id="next-phase-button" onclick="nextPhase()" hidden>
+            Next phase
+        </button>
     </div>
     <div id="answers-box" hidden>
         <h3>Answers</h3>
@@ -84,7 +110,8 @@
         <button onclick="sendAnswers()">Send answers</button>
     </div>
     <div id="results-box" hidden>
-        <h3>Results</h3>
+        <h2>Game finished</h2>
+        <h3>Final ranking</h3>
         <ul id="ranking-list"></ul>
         <h3>Solution</h3>
         <p id="explanation"></p>

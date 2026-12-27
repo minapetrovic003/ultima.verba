@@ -96,6 +96,19 @@ async function refreshRoom() {
     startButton.hidden = !room["is-host"];
     startButton.disabled = room.players.length < 2;
 
+    const waitingMessage = document.getElementById("waiting-message");
+
+    if (!room["is-host"]) {
+        waitingMessage.textContent = "Waiting for the host to start the game...";
+    } else if (room.players.length < 2) {
+        waitingMessage.textContent = "Waiting for another player...";
+    } else {
+        waitingMessage.textContent = "You can start the game.";
+    }
+
+    document.getElementById("next-phase-button").hidden =
+        !room["is-host"];
+
     if (room.status !== "waiting") {
         document.getElementById("room-screen").hidden = true;
         document.getElementById("game-screen").hidden = false;
@@ -249,7 +262,11 @@ async function refreshGame() {
     updateClock(game);
     document.getElementById("game-case").textContent = game.case;
     document.getElementById("game-round").textContent = game.round;
-    document.getElementById("game-phase").textContent = game.phase;
+    document.getElementById("game-phase").textContent =
+        game.phase.toUpperCase();
+
+    document.getElementById("turn-info").hidden =
+        game.phase !== "investigation";
     document.getElementById("leave-game-button").hidden =
         game.phase === "finished";
     document.getElementById("game-turn").textContent = game["on-turn"];
