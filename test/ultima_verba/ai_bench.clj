@@ -30,9 +30,29 @@
       (measure "Clue generation"
                #(ai/new-clue mystery clues action)))))
 
-(defn -main [& _]
+(defn compare-temperatures []
+  (let [mystery (case-file/find-case 4)
+        clues (take 1 (:public-clues mystery))
+        action "Inspect the library door for fingerprints."
+        generate #(ai/new-clue mystery clues action)]
+
+    (llm/get-model)
+    (measure "Warm-up" generate)
+
+    (doseq [temperatures [[0.2 0.5 0.8]
+                          [0.5 0.8 0.2]
+                          [0.8 0.2 0.5]]
+            temp temperatures]
+
+      (binding [llm/*temperature* temp]
+        (when-let [clue (measure (str "Temperature " temp) generate)]
+          (println clue))))))
+
+(defn -main [& [mode]]
   (let [status (try
-                 (run-bench)
+                 (if (= mode "temperature")
+                   (compare-temperatures)
+                   (run-bench))
                  0
                  (catch Throwable e
                    (println (.getMessage e))

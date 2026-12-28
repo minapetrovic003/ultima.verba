@@ -32,11 +32,12 @@
        "<|im_end|>\n"
        "<|im_start|>assistant\n"))
 
+(def ^:dynamic *temperature* 0.5)
 (defn make-params [prompt schema limit]
   (let [grammar (LlamaModel/jsonSchemaToGrammar
                   (json/generate-string schema))]
     (doto (InferenceParameters. (make-prompt prompt))
-      (.setTemperature (float 0.5))
+      (.setTemperature (float *temperature*))
       (.setNPredict limit)
       (.setGrammar grammar))))
 
